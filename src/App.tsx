@@ -31,6 +31,10 @@ export default function App() {
   const [presets, setPresets] = useState<PartPreset[]>(() => loadPresets());
   const [panels, setPanels] = useState({ left: false, right: false });
   const engine = useRef<Engine | null>(null);
+  // Кэш собранных частей: ключ — def.id + параметры + материалы.
+  // Избегает пересборки геометрии при возврате к прежним параметрам
+  // (переключение значения туда-обратно).
+  const buildCache = useRef<Map<string, BuiltPart>>(new Map());
 
   const def = catalog.find((p) => p.id === sel) ?? catalog[0];
   const input = inputs[def.id];
@@ -42,6 +46,21 @@ export default function App() {
 
   useEffect(() => {
     let cancelled = false;
+    // Кэш: если эта конфигурация уже собрана, не пересоздавать геометрию.
+    const cacheKey = `${def.id}:${JSON.stringify(input ?? {})}:${JSON.stringify(matSel ?? {})}`;
+    const cached = buildCache.current.get(cacheKey);
+    if (cached) {
+      setMs(0);
+      setPart((prev) => {
+        if (prev && prev !== cached) {
+          for (const m of prev.meshes) m.geometry.dispose();
+        }
+        return cached;
+      });
+      setError(null);
+      setBusy(false);
+      return;
+    }
     setBusy(true);
     const t = setTimeout(() => {
       buildPartAsync(def, input ?? {}, catalog, matSel ?? {})
@@ -50,6 +69,17 @@ export default function App() {
             for (const m of p.meshes) m.geometry.dispose();
             return;
           }
+          // сохранём в кэш до установки, чтобы избежать двойной сборки
+          if (buildCache.current.size >= 32) {
+            // выбрасываем самый старый вход (Map сохраняет порядок вставки)
+            const oldestKey = buildCache.current.keys().next().value;
+            if (oldestKey !== undefined) {
+              const old = buildCache.current.get(oldestKey);
+              if (old) for (const m of old.meshes) m.geometry.dispose();
+              buildCache.current.delete(oldestKey);
+            }
+          }
+          buildCache.current.set(cacheKey, p);
           setMs(elapsed);
           setPart((prev) => {
             if (prev) {
@@ -113,6 +143,8 @@ export default function App() {
   }, [def.id]);
 
   const onApplyJson = useCallback((text: string): string | null => {
+    // каталог меняется — кэш сборок для старых параметров неактуален
+    buildCache.current.clear();
     try {
       // 1) Лимиты входа — защита от зависаний (размер, глубина, счётчики).
       const sizeErr = checkJsonSize(text);

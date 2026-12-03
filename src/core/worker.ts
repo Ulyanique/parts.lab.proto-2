@@ -1,14 +1,21 @@
 import { makeRegistry } from '@/catalog';
 import { buildPart } from './build';
 import { checkInputLimits } from './limits';
+import type { Registry } from './types';
 import type { Val } from './expr';
 import type { PartDef } from './types';
+
+/** Протокол воркера: инициализация каталогом один раз, затем запросы сборки. */
+
+export interface WorkerInit {
+  type: 'init';
+  catalog: PartDef[];
+}
 
 export interface WorkerReq {
   reqId: number;
   def: PartDef;
   input: Record<string, Val>;
-  catalog: PartDef[];
   matSel: Record<string, string>;
 }
 
@@ -46,8 +53,32 @@ export interface WorkerErr {
   error: string;
 }
 
-self.onmessage = (e: MessageEvent<WorkerReq>) => {
-  const { reqId, def, input, catalog, matSel } = e.data;
+/** Каталог и registry, переданные один раз при инициализации. */
+let reg: Registry | null = null;
+let catalog: PartDef[] = [];
+
+function ensureInit(): Registry {
+  if (!reg) {
+    reg = makeRegistry(catalog);
+  }
+  return reg;
+}
+
+/**
+ * Обработчик сообщений воркера. Вынесена в отдельную функцию, чтобы
+ * протокол можно было тестировать без реального Web Worker (Node).
+ * `post` — функция отправки ответа (postMessage в реальном воркере).
+ */
+export function handleWorkerMessage(
+  data: WorkerInit | WorkerReq,
+  post: (msg: WorkerRes | WorkerErr, transfer?: Transferable[]) => void,
+): void {
+  if ((data as WorkerInit).type === 'init') {
+    catalog = (data as WorkerInit).catalog;
+    reg = makeRegistry(catalog);
+    return;
+  }
+  const { reqId, def, input, matSel } = data as WorkerReq;
   try {
     // Defense-in-depth: лимиты входа — даже если главный поток пропустил
     // проверку, воркер не должен генерировать геометрию для заведомо
@@ -57,8 +88,7 @@ self.onmessage = (e: MessageEvent<WorkerReq>) => {
       throw new Error(limitErrs.map((x) => `${x.code}: ${x.message}`).join('; '));
     }
     const t0 = performance.now();
-    const reg = makeRegistry(catalog);
-    const built = buildPart(def, input, reg, matSel);
+    const built = buildPart(def, input, ensureInit(), matSel);
     const ms = Math.round(performance.now() - t0);
 
     const transfer: Transferable[] = [];
@@ -109,13 +139,25 @@ self.onmessage = (e: MessageEvent<WorkerReq>) => {
         triangles: built.triangles,
       },
     };
-    (self as unknown as Worker).postMessage(msg, transfer);
+    post(msg, transfer);
   } catch (err) {
     const msg: WorkerErr = {
       reqId,
       ok: false,
       error: (err as Error).message || String(err),
     };
-    (self as unknown as Worker).postMessage(msg);
+    post(msg);
   }
-};
+}
+
+if (typeof self !== 'undefined') {
+  // Реальный Web Worker: вешаем обработчик на глобальный self.
+  // В Node (тесты) `self` не определён — протокол проверяется через
+  // handleWorkerMessage напрямую.
+  self.onmessage = (e: MessageEvent<WorkerInit | WorkerReq>) => {
+    handleWorkerMessage(e.data, (msg, transfer) => {
+      if (transfer) (self as unknown as Worker).postMessage(msg, transfer);
+      else (self as unknown as Worker).postMessage(msg);
+    });
+  };
+}
