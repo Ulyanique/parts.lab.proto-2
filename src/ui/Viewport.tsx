@@ -42,6 +42,20 @@ export function Viewport({ part, busy, error, ms, onEngine }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { eng.current?.setOptions(opts); }, [opts]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const k = e.key.toLowerCase();
+      if (k === 'r') eng.current?.fit(true);
+      else if (k === 'w') setOpts((o) => ({ ...o, wire: !o.wire }));
+      else if (k === 'b') setOpts((o) => ({ ...o, bbox: !o.bbox }));
+      else if (k === 's') setOpts((o) => ({ ...o, section: !o.section }));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   useEffect(() => { eng.current?.setModel(part); eng.current?.setOptions(opts); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [part]);
 
   const set = (o: Partial<ViewOptions>) => setOpts((s) => ({ ...s, ...o }));
