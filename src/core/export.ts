@@ -37,9 +37,10 @@ function bake(part: BuiltPart): Baked[] {
     const pos = new Float32Array(p.count * 3), nor = new Float32Array(p.count * 3);
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i).applyMatrix4(m.matrix); pos.set([v.x, v.y, v.z], i * 3);
-      v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); nor.set([v.x, v.y, v.z], i * 3);
+      if (n) { v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); nor.set([v.x, v.y, v.z], i * 3); }
     }
-    out.push({ name: m.path, material: m.material, pos, nor, idx: g.index!.array });
+    const idx = g.index ? g.index.array : Array.from({ length: p.count }, (_, i) => i);
+    out.push({ name: m.path, material: m.material, pos, nor, idx });
   }
   return out;
 }

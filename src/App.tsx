@@ -44,7 +44,15 @@ export default function App() {
         const t0 = performance.now();
         const p = buildPart(def, input ?? {}, registry, matSel ?? {});
         setMs(Math.round(performance.now() - t0));
-        setPart(p);
+        setPart((prev) => {
+          if (prev) {
+            const seen = new Set(p.meshes.map((m) => m.geometry));
+            for (const m of prev.meshes) {
+              if (!seen.has(m.geometry)) m.geometry.dispose();
+            }
+          }
+          return p;
+        });
         setError(null);
       } catch (e) {
         setError((e as Error).message);

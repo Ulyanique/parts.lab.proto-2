@@ -35,6 +35,7 @@ function topo(g: THREE.BufferGeometry) {
 
 const only = process.argv[2];
 const inputs: Record<string, Record<string, any>[]> = JSON.parse(process.argv[3] ?? '{}');
+let failures = 0;
 for (const def of parts) {
   if (only && def.id !== only) continue;
   const list = inputs[def.id] ?? [{}];
@@ -52,6 +53,10 @@ for (const def of parts) {
         const t = topo(m.geometry);
         console.log(`   ${m.name.padEnd(22)} vol=${m.volume.toFixed(2).padStart(10)} open=${t.open} nonman=${t.nonman} degen=${t.degenerate} tris=${m.geometry.index!.count / 3}`);
       }
-    } catch (e) { console.log(`!! ${def.id}`, (e as Error).stack); }
+    } catch (e) {
+      failures++;
+      console.error(`!! ${def.id}`, (e as Error).stack);
+    }
   }
 }
+if (failures > 0) process.exitCode = 1;
