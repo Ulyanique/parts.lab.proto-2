@@ -3,7 +3,7 @@ import { loadCatalog, makeRegistry } from '@/catalog';
 import { buildPart, resolveParams } from '@/core/build';
 import type { Val } from '@/core/expr';
 import type { BuiltPart, ParamState, PartDef } from '@/core/types';
-import { exportGLB, exportOBJ, exportSTL, fileBase, saveBlob } from '@/core/export';
+import { exportBomCSV, exportGLB, exportOBJ, exportSTL, fileBase, saveBlob } from '@/core/export';
 import type { Engine } from '@/render/engine';
 import { Sidebar } from '@/ui/Sidebar';
 import { Viewport } from '@/ui/Viewport';
@@ -98,7 +98,7 @@ export default function App() {
     if (!orig) setSel(INITIAL[0].id);
   }, [def.id]);
 
-  const onExport = useCallback(async (kind: 'stl' | 'obj' | 'glb' | 'png' | 'json') => {
+  const onExport = useCallback(async (kind: 'stl' | 'obj' | 'glb' | 'png' | 'json' | 'csv') => {
     if (!part) return;
     setExporting(kind);
     try {
@@ -109,6 +109,7 @@ export default function App() {
         saveBlob(obj, `${base}.obj`);
         setTimeout(() => saveBlob(mtl, `${base}.mtl`), 500);
       } else if (kind === 'glb') saveBlob(await exportGLB(part), `${base}.glb`);
+      else if (kind === 'csv') saveBlob(exportBomCSV(part), `${base}_bom.csv`);
       else if (kind === 'png') {
         const b = await engine.current?.snapshot();
         if (b) saveBlob(b, `${base}.png`);

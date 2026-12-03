@@ -15,7 +15,7 @@ interface Props {
   onMat: (slot: string, v: string) => void;
   onApplyJson: (text: string) => string | null;
   onReset: () => void;
-  onExport: (kind: 'stl' | 'obj' | 'glb' | 'png' | 'json') => void;
+  onExport: (kind: 'stl' | 'obj' | 'glb' | 'png' | 'json' | 'csv') => void;
   exporting: string | null;
 }
 
@@ -254,8 +254,8 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
 
       <div className="shrink-0 border-t border-neutral-200 px-4 pb-4 pt-3">
         <Label>Экспорт модели · мм</Label>
-        <div className="grid grid-cols-5 gap-1.5">
-          {(['stl', 'obj', 'glb', 'png', 'json'] as const).map((k) => (
+        <div className="grid grid-cols-6 gap-1.5">
+          {(['stl', 'obj', 'glb', 'png', 'json', 'csv'] as const).map((k) => (
             <button
               key={k}
               disabled={!part || exporting !== null}
