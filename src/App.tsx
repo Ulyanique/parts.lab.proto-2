@@ -8,6 +8,7 @@ import { exportBomCSV, exportGLB, exportOBJ, exportSTL, fileBase, saveBlob } fro
 import { exportSTEP } from '@/core/step';
 import { checkJsonSize, checkInputLimits } from '@/core/limits';
 import { deletePreset, loadPresets, savePreset, type PartPreset } from '@/utils/presets';
+import { decodeState, encodeState } from '@/utils/url';
 import type { Engine } from '@/render/engine';
 import { Sidebar } from '@/ui/Sidebar';
 import { Viewport } from '@/ui/Viewport';
@@ -17,12 +18,24 @@ const INITIAL = loadCatalog();
 
 export default function App() {
   const [catalog, setCatalog] = useState<PartDef[]>(INITIAL);
+  // Инициализация из URL: хэш содержит id детали и, возможно, параметры.
+  const initialFromUrl = (() => {
+    const state = decodeState(location.hash);
+    if (state && INITIAL.some((p) => p.id === state.partId)) return state;
+    return null;
+  })();
   const [sel, setSel] = useState<string>(() => {
     const h = decodeURIComponent(location.hash.slice(1));
-    return INITIAL.some((p) => p.id === h) ? h : 'iso4014';
+    return INITIAL.some((p) => p.id === h) ? h : initialFromUrl?.partId ?? 'iso4014';
   });
-  const [inputs, setInputs] = useState<Record<string, Record<string, Val>>>({});
-  const [mats, setMats] = useState<Record<string, Record<string, string>>>({});
+  const [inputs, setInputs] = useState<Record<string, Record<string, Val>>>(() => {
+    if (!initialFromUrl) return {};
+    return { [initialFromUrl.partId]: initialFromUrl.params };
+  });
+  const [mats, setMats] = useState<Record<string, Record<string, string>>>(() => {
+    if (!initialFromUrl) return {};
+    return { [initialFromUrl.partId]: initialFromUrl.materials };
+  });
   const [query, setQuery] = useState('');
   const [part, setPart] = useState<BuiltPart | null>(null);
   const [busy, setBusy] = useState(true);
@@ -106,7 +119,10 @@ export default function App() {
     };
   }, [def, input, matSel, catalog]);
 
-  useEffect(() => { history.replaceState(null, '', `#${encodeURIComponent(def.id)}`); document.title = `${def.standards[0]?.code} · Geometria`; }, [def]);
+  useEffect(() => {
+    history.replaceState(null, '', encodeState(def.id, input ?? {}, matSel ?? {}));
+    document.title = `${def.standards[0]?.code} · Geometria`;
+  }, [def, input, matSel]);
 
   const onParam = useCallback((id: string, v: Val) => {
     setInputs((s) => ({ ...s, [def.id]: { ...(s[def.id] ?? {}), [id]: v } }));
