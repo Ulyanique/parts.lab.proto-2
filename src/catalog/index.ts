@@ -2,9 +2,12 @@ import type { PartDef, Registry } from '@/core/types';
 import materialsJson from './materials.json';
 
 /** Каталог: каждый JSON из parts/ — отдельная деталь или сборка. */
-const modules = typeof import.meta.glob === 'function'
-  ? (import.meta.glob('./parts/*.json', { eager: true, import: 'default' }) as Record<string, PartDef>)
-  : {};
+let modules: Record<string, PartDef> = {};
+try {
+  modules = import.meta.glob('./parts/*.json', { eager: true, import: 'default' }) as Record<string, PartDef>;
+} catch {
+  modules = {};
+}
 
 export interface MaterialDef {
   name: string; color: string; metalness: number; roughness: number; density: number;
