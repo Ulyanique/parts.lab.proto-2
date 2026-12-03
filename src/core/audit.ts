@@ -1,0 +1,225 @@
+/**
+ * Аудит каталога: статические проверки корректности и сверки со стандартами.
+ * Модуль намеренно не зависит от геометрии — только данные JSON и таблицы ISO 261/724.
+ */
+import type { PartDef, NodeDef } from './types';
+import { isStandardPitch } from '../utils/threads';
+
+export interface Finding {
+  level: 'error' | 'warning';
+  code: string;
+  part: string;
+  message: string;
+}
+
+export interface AuditOptions {
+  /** сегодняшняя дата (YYYY-MM-DD) для проверки `checked.date` */
+  today?: string;
+  /** допустимые разделы каталога */
+  categories?: string[];
+}
+
+const REL_TAGS = ['осн.', '=', '≈'];
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+const err = (part: string, code: string, message: string): Finding => ({ level: 'error', code, part, message });
+const warn = (part: string, code: string, message: string): Finding => ({ level: 'warning', code, part, message });
+
+/** Рекурсивный поиск узлов заданной операции. */
+function collectOps(node: unknown, op: string, acc: Record<string, unknown>[] = []): Record<string, unknown>[] {
+  if (!node || typeof node !== 'object') return acc;
+  if (Array.isArray(node)) {
+    for (const n of node) collectOps(n, op, acc);
+    return acc;
+  }
+  const o = node as Record<string, unknown>;
+  if (o.op === op) acc.push(o);
+  for (const v of Object.values(o)) {
+    if (v && typeof v === 'object') collectOps(v, op, acc);
+  }
+  return acc;
+}
+
+/** Имена, доступные в области вычислений строки таблицы. */
+function scopeNames(def: PartDef): Set<string> {
+  const names = new Set<string>([
+    ...(def.params ?? []).map((p) => p.id),
+    ...Object.keys(def.table ?? {}).flatMap((k) => Object.keys((def.table ?? {})[k] ?? {})),
+    ...Object.keys(def.vars ?? {}),
+    'N', 'pi',
+  ]);
+  return names;
+}
+
+/** Значение по умолчанию для строки таблицы — то, с чем сверяются числа. */
+function compareNumbers(part: string, row: string, cols: Record<string, number>): Finding[] {
+  const out: Finding[] = [];
+  const get = (k: string) => cols[k];
+  const check = (a?: number, b?: number, note?: string) => {
+    if (typeof a !== 'number' || typeof b !== 'number') return;
+    if (!(a > 0) || !(b > 0)) return;
+    if (!(a > b)) out.push(err(part, 'row-order', `${row}: ожидалось ${note ?? 'большее значение'} (получено ${a} ≤ ${b})`));
+  };
+  check(get('d2'), get('d1'), 'd2 > d1');
+  check(get('D'), get('d'), 'D > d');
+  check(get('De'), get('Di'), 'De > Di');
+  check(get('dc'), get('s'), 'dc > s');
+  check(get('lmax'), get('lmin'), 'lmax > lmin');
+  for (const k of Object.keys(cols)) {
+    const v = cols[k];
+    if (typeof v !== 'number' || Number.isNaN(v)) out.push(err(part, 'row-number', `${row}.${k}: не число`));
+    else if (['d', 'D', 'd1', 'd2', 'd3', 'De', 'Di', 'P', 's', 'b', 'h', 'k', 'm', 'dc', 'dk', 'Dw', 'Lw', 'B', 'T'].includes(k) && v <= 0) {
+      out.push(err(part, 'row-positive', `${row}.${k}: размер должен быть > 0 (${v})`));
+    }
+  }
+  const P = get('P');
+  const d = get('d');
+  if (typeof P === 'number' && typeof d === 'number' && !isStandardPitch(d, P)) {
+    out.push(err(part, 'thread-pitch', `${row}: шаг P=${P} не стандартный для d=${d} (ISO 261)`));
+  }
+  return out;
+}
+
+/** Проверка одной детали. */
+export function auditPart(def: PartDef, opts: AuditOptions = {}): Finding[] {
+  const part = def.id || '(без id)';
+  const out: Finding[] = [];
+  const today = opts.today ?? new Date().toISOString().slice(0, 10);
+
+  if (!def.id || !/^[a-z0-9_]+$/.test(def.id)) out.push(err(part, 'id', 'id обязателен и должен состоять из [a-z0-9_]'));
+  if (!def.name) out.push(err(part, 'name', 'name обязателен'));
+  if (!def.category) out.push(err(part, 'category', 'category обязателен'));
+  if (opts.categories && def.category && !opts.categories.includes(def.category)) {
+    out.push(err(part, 'category-unknown', `раздел «${def.category}» не объявлен в CATEGORIES`));
+  }
+  if (!Array.isArray(def.components) || def.components.length === 0) out.push(err(part, 'components', 'нужен хотя бы один компонент'));
+
+  /* ── стандарты ── */
+  const stands = def.standards ?? [];
+  if (!stands.length) out.push(err(part, 'standards', 'массив standards пуст'));
+  stands.forEach((s, i) => {
+    if (!s.code || !s.code.trim()) out.push(err(part, 'standard-code', 'пустой код стандарта'));
+    if (s.rel !== undefined && !REL_TAGS.includes(s.rel)) {
+      out.push(warn(part, 'standard-rel', `«${s.code}»: недопустимая метка связи «${s.rel}» (${REL_TAGS.join(' / ')})`));
+    }
+    if (i === 0 && s.rel !== 'осн.') out.push(err(part, 'standard-primary', 'первый стандарт должен быть помечен rel: "осн."'));
+    if (i > 0 && s.rel === 'осн.') out.push(err(part, 'standard-primary', `«${s.code}»: «осн.» допускается только у первого стандарта`));
+  });
+
+  /* ── сверка со стандартом ── */
+  const checked = def.checked;
+  if (!checked) {
+    out.push(err(part, 'checked-missing', 'нет блока checked — таблица размеров не подтверждена сверкой со стандартом'));
+  } else {
+    if (!checked.source || !checked.source.trim()) out.push(err(part, 'checked-source', 'checked.source обязателен (издание стандарта)'));
+    if (!ISO_DATE.test(checked.date ?? '')) out.push(err(part, 'checked-date', 'checked.date должен быть в формате YYYY-MM-DD'));
+    else if (checked.date > today) out.push(err(part, 'checked-date', `checked.date (${checked.date}) в будущем`));
+  }
+
+  /* ── таблица ── */
+  const rows = Object.entries(def.table ?? {});
+  const names = scopeNames(def);
+  if (rows.length) {
+    const cols = new Set(Object.keys(rows[0][1]));
+    for (const [key, row] of rows) {
+      if (!key.trim()) out.push(err(part, 'row-key', 'пустой ключ строки таблицы'));
+      const rc = new Set(Object.keys(row));
+      const missing = [...cols].filter((c) => !rc.has(c));
+      const extra = [...rc].filter((c) => !cols.has(c));
+      if (missing.length || extra.length) {
+        out.push(err(part, 'row-columns', `${key}: набор колонок отличается от первой строки (нет: ${missing.join(', ') || '—'}; лишние: ${extra.join(', ') || '—'})`));
+      }
+      out.push(...compareNumbers(part, key, row));
+    }
+  }
+  for (const k of checked?.ignore ?? []) {
+    if (!names.has(k)) out.push(warn(part, 'checked-ignore', `checked.ignore: «${k}» отсутствует в области вычислений`));
+  }
+
+  /* ── параметры и варианты ── */
+  const params = def.params ?? [];
+  const keys = params.filter((p) => p.key);
+  if (rows.length && keys.length !== 1) out.push(err(part, 'param-key', 'для таблицы нужен ровно один параметр с key: true'));
+  const variantParam = params.find((p) => p.type === 'variant');
+  const variants = def.variants ?? [];
+  if (variants.length && !variantParam) out.push(err(part, 'param-variant', 'варианты объявлены, но нет параметра type: "variant"'));
+  if (variantParam && !variants.length) out.push(err(part, 'param-variant', 'параметр type: "variant" без списка variants'));
+  for (const v of variants) {
+    if (!stands.some((s) => s.code === v.id)) out.push(warn(part, 'variant-standard', `вариант «${v.id}» отсутствует в standards`));
+  }
+  for (const p of params) {
+    if (p.type === 'series') {
+      if (!p.series?.length) out.push(err(part, 'param-series', `ряд «${p.id}» пуст`));
+      if (p.min === undefined || p.max === undefined) out.push(err(part, 'param-series', `ряд «${p.id}» должен иметь min/max из таблицы`));
+    }
+    if (p.type === 'number' && p.min !== undefined && p.max !== undefined) {
+      const mn = typeof p.min === 'number' ? p.min : NaN;
+      const mx = typeof p.max === 'number' ? p.max : NaN;
+      if (Number.isFinite(mn) && Number.isFinite(mx) && mn > mx) out.push(err(part, 'param-range', `«${p.id}»: min > max`));
+    }
+  }
+
+  /* ── размеры, обозначение ── */
+  for (const d of def.dims ?? []) {
+    if (!names.has(d.id)) out.push(warn(part, 'dim-unknown', `dim «${d.id}» отсутствует в области вычислений`));
+    if (!d.label) out.push(warn(part, 'dim-label', `dim «${d.id}» без подписи`));
+  }
+  const designation = def.designation ?? '';
+  for (const m of designation.matchAll(/\{([^}]+)\}/g)) {
+    const expr = m[1].trim();
+    const head = expr.split(/[^A-Za-z0-9_.]/)[0];
+    if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(head) && !names.has(head) && !['if', 'min', 'max', 'round'].includes(head)) {
+      out.push(warn(part, 'designation-expr', `в designation неизвестное имя «${head}»`));
+    }
+  }
+
+  /* ── резьба ── */
+  const threadNodes = def.components.flatMap((c) => collectOps(c.node as NodeDef | undefined, 'thread'));
+  const threadedRows = rows.filter(([, r]) => 'P' in r && 'd' in r);
+  const hasThread = threadNodes.length > 0;
+  const borrowsThread = def.components.some((c) => Boolean(c.ref));
+  if (threadedRows.length && !hasThread && !borrowsThread) {
+    out.push(err(part, 'thread-missing', 'в таблице есть d и P, но в геометрии нет узла thread'));
+  }
+  for (const t of threadNodes) {
+    if (t.d === undefined) out.push(err(part, 'thread-d', 'узел thread без параметра d'));
+    if (t.P === undefined) out.push(err(part, 'thread-P', 'узел thread без параметра P (шаг обязателен)'));
+    if (typeof t.P === 'number' && t.P <= 0) out.push(err(part, 'thread-P', `шаг резьбы должен быть > 0 (${t.P})`));
+  }
+
+  /* ── ссылки на другие детали ── */
+  for (const c of def.components) {
+    if (c.ref && !/^[a-z0-9_]+$/.test(c.ref)) out.push(err(part, 'ref', `некорректный ref «${c.ref}»`));
+    if (!c.ref && !c.node) out.push(err(part, 'component', `компонент «${c.name}» без node и ref`));
+  }
+
+  return out;
+}
+
+/** Аудит всего каталога: коды деталей уникальны, ссылки разрешаются. */
+export function auditCatalog(defs: PartDef[], opts: AuditOptions = {}): Finding[] {
+  const out: Finding[] = [];
+  const threaded = new Set<string>();
+  for (const def of defs) {
+    if (def.components.some((c) => collectOps(c.node as NodeDef | undefined, 'thread').length > 0)) threaded.add(def.id);
+  }
+  const ids = new Set<string>();
+  for (const def of defs) {
+    if (ids.has(def.id)) out.push(err(def.id, 'id-duplicate', `id «${def.id}» встречается дважды`));
+    ids.add(def.id);
+    out.push(...auditPart(def, opts));
+  }
+  for (const def of defs) {
+    for (const c of def.components) {
+      if (c.ref && !ids.has(c.ref)) out.push(err(def.id, 'ref-missing', `ссылка на отсутствующую деталь «${c.ref}»`));
+    }
+    // резьба сборки должна приходить из реального узла thread хотя бы одного компонента
+    const rows = Object.values(def.table ?? {});
+    const threadedRows = rows.filter((r) => 'P' in r && 'd' in r);
+    if (threadedRows.length && !threaded.has(def.id) && def.components.some((c) => c.ref)) {
+      const ok = def.components.some((c) => c.ref && threaded.has(c.ref));
+      if (!ok) out.push(err(def.id, 'thread-missing', 'резьбовые компоненты сборки не содержат узла thread'));
+    }
+  }
+  return out;
+}

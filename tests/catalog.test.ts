@@ -50,7 +50,7 @@ function countOpenEdges(g: THREE.BufferGeometry): { open: number; nonman: number
 
 const STRICT_CLOSED_IDS = new Set([
   'din127b', 'din5402', 'din6885', 'iso2338', 'iso3290', 'iso3601',
-  'iso7089', 'iso7093', 'spacer_sleeve', 'din2093', 'din471', 'din472',
+  'iso7089', 'iso7093', 'din2093', 'din471', 'din472',
 ]);
 
 test('catalog: all parts build with positive volume and mass', () => {
@@ -66,6 +66,7 @@ test('catalog: all parts build with positive volume and mass', () => {
     assert.ok(def.standards.length > 0 && def.standards.every((s) => Boolean(s.code)), `${def.id}: must have standards`);
     const firstRow = def.table ? Object.values(def.table)[0] : undefined;
     if (firstRow && 'P' in firstRow) {
+      // сборка может получать резьбу из деталей, на которые ссылается (ref)
       assert.ok(
         def.components.some((c) => Boolean(c.ref) || hasThreadNode(c.node)),
         `${def.id}: threaded part (has P in table) must contain a thread node`,

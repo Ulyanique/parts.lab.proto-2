@@ -1,265 +1,297 @@
 {
- "id": "joint_bolt",
- "category": "assemblies",
- "name": "Болтовое соединение",
- "sub": "Болт + 2 шайбы + гайка · длина болта подбирается по ISO 888",
- "standards": [
-  {
-   "code": "ISO 4014 + ISO 7089 + ISO 4032",
-   "rel": "осн."
-  },
-  {
-   "code": "DIN 931 + DIN 125 + DIN 934",
-   "rel": "≈"
-  },
-  {
-   "code": "ГОСТ 7798 + ГОСТ 11371 + ГОСТ 5915",
-   "rel": "≈"
-  }
- ],
- "designation": "Соединение {size}, пакет {T} мм (болт {size}×{lb})",
- "params": [
-  {
-   "id": "size",
-   "label": "Резьба",
-   "type": "select",
-   "fromTable": true,
-   "key": true,
-   "default": "M10"
-  },
-  {
-   "id": "T",
-   "label": "Толщина пакета T, мм",
-   "type": "number",
-   "default": 20,
-   "min": 2,
-   "max": 100,
-   "step": 1
-  },
-  {
-   "id": "plates",
-   "label": "Скрепляемые детали",
-   "type": "select",
-   "options": [
+  "id": "joint_bolt",
+  "category": "assemblies",
+  "name": "Болтовое соединение",
+  "sub": "Болт + 2 шайбы + гайка · длина болта подбирается по ISO 888",
+  "standards": [
     {
-     "v": "no",
-     "label": "Не показывать"
+      "code": "ISO 4014",
+      "rel": "осн.",
+      "note": "болт с шестигранной головкой, неполная резьба"
     },
     {
-     "v": "yes",
-     "label": "Показать (2 пластины)"
+      "code": "ISO 7089",
+      "rel": "=",
+      "note": "шайба плоская"
+    },
+    {
+      "code": "ISO 4032",
+      "rel": "=",
+      "note": "гайка шестигранная"
+    },
+    {
+      "code": "DIN 931",
+      "rel": "≈"
+    },
+    {
+      "code": "DIN 125",
+      "rel": "≈"
+    },
+    {
+      "code": "DIN 934",
+      "rel": "≈"
+    },
+    {
+      "code": "ГОСТ 7798-70",
+      "rel": "≈"
+    },
+    {
+      "code": "ГОСТ 11371-78",
+      "rel": "≈"
+    },
+    {
+      "code": "ГОСТ 5915-70",
+      "rel": "≈"
     }
-   ],
-   "default": "no"
-  }
- ],
- "table": {
-  "M6": {
-   "d": 6,
-   "P": 1,
-   "h": 1.6,
-   "m": 5.2,
-   "dh": 6.6
-  },
-  "M8": {
-   "d": 8,
-   "P": 1.25,
-   "h": 1.6,
-   "m": 6.8,
-   "dh": 9
-  },
-  "M10": {
-   "d": 10,
-   "P": 1.5,
-   "h": 2,
-   "m": 8.4,
-   "dh": 11
-  },
-  "M12": {
-   "d": 12,
-   "P": 1.75,
-   "h": 2.5,
-   "m": 10.8,
-   "dh": 13.5
-  },
-  "M16": {
-   "d": 16,
-   "P": 2,
-   "h": 3,
-   "m": 14.8,
-   "dh": 17.5
-  },
-  "M20": {
-   "d": 20,
-   "P": 2.5,
-   "h": 3,
-   "m": 18,
-   "dh": 22
-  },
-  "M24": {
-   "d": 24,
-   "P": 3,
-   "h": 4,
-   "m": 21.5,
-   "dh": 26
-  }
- },
- "vars": {
-  "x": "T+2*h+m+2*P",
-  "lb": "if(x<=80, ceilto(x,5), ceilto(x,10))",
-  "pw": "max(32, 4*d)"
- },
- "dims": [
-  {
-   "id": "d",
-   "label": "d — резьба"
-  },
-  {
-   "id": "T",
-   "label": "T — толщина пакета"
-  },
-  {
-   "id": "lb",
-   "label": "l — длина болта"
-  },
-  {
-   "id": "dh",
-   "label": "dh — отверстие (средний ряд, ISO 273)"
-  }
- ],
- "materials": {
-  "body": {
-   "label": "Покрытие крепежа",
-   "options": [
-    "zinc_blue",
-    "zinc_yellow",
-    "black_oxide",
-    "hdg",
-    "stainless_a2",
-    "plain_steel"
-   ],
-   "default": "zinc_blue"
-  },
-  "plate": {
-   "label": "Материал пластин",
-   "options": [
-    "steel_plate",
-    "aluminium"
-   ],
-   "default": "steel_plate"
-  }
- },
- "components": [
-  {
-   "name": "Болт",
-   "ref": "iso4014",
-   "params": {
-    "size": "size",
-    "l": "lb"
-   },
-   "materials": {
-    "body": "$body"
-   },
-   "transform": {
-    "t": [
-     0,
-     0,
-     "h"
-    ]
-   }
-  },
-  {
-   "name": "Шайба под головку",
-   "ref": "iso7089",
-   "params": {
-    "size": "size"
-   },
-   "materials": {
-    "body": "$body"
-   }
-  },
-  {
-   "name": "Пластины",
-   "if": "plates=='yes'",
-   "material": "$plate",
-   "node": {
-    "op": "merge",
-    "children": [
-     {
-      "op": "extrude",
-      "shape": {
-       "type": "rect",
-       "w": "pw",
-       "h": "pw",
-       "r": 2
-      },
-      "holes": [
-       {
-        "type": "circle",
-        "r": "dh/2",
-        "n": 48
-       }
+  ],
+  "designation": "Соединение {size}, пакет {T} мм (болт {size}×{lb})",
+  "params": [
+    {
+      "id": "size",
+      "label": "Резьба",
+      "type": "select",
+      "fromTable": true,
+      "key": true,
+      "default": "M10"
+    },
+    {
+      "id": "T",
+      "label": "Толщина пакета T, мм",
+      "type": "number",
+      "default": 20,
+      "min": 2,
+      "max": 100,
+      "step": 1
+    },
+    {
+      "id": "plates",
+      "label": "Скрепляемые детали",
+      "type": "select",
+      "options": [
+        {
+          "v": "no",
+          "label": "Не показывать"
+        },
+        {
+          "v": "yes",
+          "label": "Показать (2 пластины)"
+        }
       ],
-      "z0": "-T/2",
-      "z1": 0
-     },
-     {
-      "op": "extrude",
-      "shape": {
-       "type": "rect",
-       "w": "pw",
-       "h": "pw",
-       "r": 2
-      },
-      "holes": [
-       {
-        "type": "circle",
-        "r": "dh/2",
-        "n": 48
-       }
+      "default": "no"
+    }
+  ],
+  "table": {
+    "M6": {
+      "d": 6,
+      "P": 1,
+      "h": 1.6,
+      "m": 5.2,
+      "dh": 6.6
+    },
+    "M8": {
+      "d": 8,
+      "P": 1.25,
+      "h": 1.6,
+      "m": 6.8,
+      "dh": 9
+    },
+    "M10": {
+      "d": 10,
+      "P": 1.5,
+      "h": 2,
+      "m": 8.4,
+      "dh": 11
+    },
+    "M12": {
+      "d": 12,
+      "P": 1.75,
+      "h": 2.5,
+      "m": 10.8,
+      "dh": 13.5
+    },
+    "M16": {
+      "d": 16,
+      "P": 2,
+      "h": 3,
+      "m": 14.8,
+      "dh": 17.5
+    },
+    "M20": {
+      "d": 20,
+      "P": 2.5,
+      "h": 3,
+      "m": 18,
+      "dh": 22
+    },
+    "M24": {
+      "d": 24,
+      "P": 3,
+      "h": 4,
+      "m": 21.5,
+      "dh": 26
+    }
+  },
+  "vars": {
+    "x": "T+2*h+m+2*P",
+    "lb": "if(x<=80, ceilto(x,5), ceilto(x,10))",
+    "pw": "max(32, 4*d)"
+  },
+  "dims": [
+    {
+      "id": "d",
+      "label": "d — резьба"
+    },
+    {
+      "id": "T",
+      "label": "T — толщина пакета"
+    },
+    {
+      "id": "lb",
+      "label": "l — длина болта"
+    },
+    {
+      "id": "dh",
+      "label": "dh — отверстие (средний ряд, ISO 273)"
+    }
+  ],
+  "materials": {
+    "body": {
+      "label": "Покрытие крепежа",
+      "options": [
+        "zinc_blue",
+        "zinc_yellow",
+        "black_oxide",
+        "hdg",
+        "stainless_a2",
+        "plain_steel"
       ],
-      "z0": "-T",
-      "z1": "-T/2"
-     }
-    ]
-   }
+      "default": "zinc_blue"
+    },
+    "plate": {
+      "label": "Материал пластин",
+      "options": [
+        "steel_plate",
+        "aluminium"
+      ],
+      "default": "steel_plate"
+    }
   },
-  {
-   "name": "Шайба под гайку",
-   "ref": "iso7089",
-   "params": {
-    "size": "size"
-   },
-   "materials": {
-    "body": "$body"
-   },
-   "transform": {
-    "t": [
-     0,
-     0,
-     "-T-h"
-    ]
-   }
-  },
-  {
-   "name": "Гайка",
-   "ref": "iso4032",
-   "params": {
-    "size": "size"
-   },
-   "materials": {
-    "body": "$body"
-   },
-   "transform": {
-    "t": [
-     0,
-     0,
-     "-T-h-m"
-    ]
-   }
+  "components": [
+    {
+      "name": "Болт",
+      "ref": "iso4014",
+      "params": {
+        "size": "size",
+        "l": "lb"
+      },
+      "materials": {
+        "body": "$body"
+      },
+      "transform": {
+        "t": [
+          0,
+          0,
+          "h"
+        ]
+      }
+    },
+    {
+      "name": "Шайба под головку",
+      "ref": "iso7089",
+      "params": {
+        "size": "size"
+      },
+      "materials": {
+        "body": "$body"
+      }
+    },
+    {
+      "name": "Пластины",
+      "if": "plates=='yes'",
+      "material": "$plate",
+      "node": {
+        "op": "merge",
+        "children": [
+          {
+            "op": "extrude",
+            "shape": {
+              "type": "rect",
+              "w": "pw",
+              "h": "pw",
+              "r": 2
+            },
+            "holes": [
+              {
+                "type": "circle",
+                "r": "dh/2",
+                "n": 48
+              }
+            ],
+            "z0": "-T/2",
+            "z1": 0
+          },
+          {
+            "op": "extrude",
+            "shape": {
+              "type": "rect",
+              "w": "pw",
+              "h": "pw",
+              "r": 2
+            },
+            "holes": [
+              {
+                "type": "circle",
+                "r": "dh/2",
+                "n": 48
+              }
+            ],
+            "z0": "-T",
+            "z1": "-T/2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Шайба под гайку",
+      "ref": "iso7089",
+      "params": {
+        "size": "size"
+      },
+      "materials": {
+        "body": "$body"
+      },
+      "transform": {
+        "t": [
+          0,
+          0,
+          "-T-h"
+        ]
+      }
+    },
+    {
+      "name": "Гайка",
+      "ref": "iso4032",
+      "params": {
+        "size": "size"
+      },
+      "materials": {
+        "body": "$body"
+      },
+      "transform": {
+        "t": [
+          0,
+          0,
+          "-T-h-m"
+        ]
+      }
+    }
+  ],
+  "notes": [
+    "Каждая позиция — отдельная деталь каталога, подставленная по ссылке (ref)."
+  ],
+  "checked": {
+    "date": "2026-12-03",
+    "source": "ISO 4014 + ISO 7089 + ISO 4032",
+    "manual": "сборка из стандартных деталей каталога; размеры наследуются от них"
   }
- ],
- "notes": [
-  "Каждая позиция — отдельная деталь каталога, подставленная по ссылке (ref)."
- ]
 }

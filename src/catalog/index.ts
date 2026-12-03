@@ -24,6 +24,7 @@ export const CATEGORIES: { id: string; name: string }[] = [
   { id: 'bearings', name: 'Подшипники' },
   { id: 'rolling', name: 'Тела качения' },
   { id: 'pins', name: 'Штифты, шпонки' },
+  { id: 'rings', name: 'Стопорные кольца' },
   { id: 'seals', name: 'Уплотнения' },
   { id: 'assemblies', name: 'Соединения' },
 ];

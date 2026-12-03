@@ -209,6 +209,12 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
                 ))}
               </ul>
               <div className="mt-2 text-[10px] text-neutral-400">= идентичен · ≈ близкий аналог · осн. — основной в каталоге</div>
+              {def.checked && (
+                <div className="mt-1.5 border-t border-neutral-100 pt-1.5 text-[10px] leading-snug text-neutral-400">
+                  Сверено {def.checked.date.split('-').reverse().join('.')}
+                  {def.checked.source && def.checked.source !== '—' ? ` · ${def.checked.source}` : ''}
+                </div>
+              )}
             </div>
 
             {part && (
