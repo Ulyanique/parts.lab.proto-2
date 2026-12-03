@@ -214,6 +214,14 @@ export function auditPart(def: PartDef, opts: AuditOptions = {}): Finding[] {
   const params = def.params ?? [];
   const keys = params.filter((p) => p.key);
   if (rows.length && keys.length !== 1) out.push(err(part, 'param-key', 'для таблицы нужен ровно один параметр с key: true'));
+  // параметр не должен совпадать с колонкой таблицы: значение из строки
+  // перезапишет выбор пользователя в области вычислений
+  const columns = new Set(rows.flatMap(([, r]) => Object.keys(r)));
+  for (const p of params) {
+    if (columns.has(p.id) && !p.key) {
+      out.push(err(part, 'param-column', `параметр «${p.id}» совпадает с колонкой таблицы — значение из строки перезапишет выбор`));
+    }
+  }
   const variantParam = params.find((p) => p.type === 'variant');
   const variants = def.variants ?? [];
   if (variants.length && !variantParam) out.push(err(part, 'param-variant', 'варианты объявлены, но нет параметра type: "variant"'));
@@ -244,6 +252,16 @@ export function auditPart(def: PartDef, opts: AuditOptions = {}): Finding[] {
     const head = expr.split(/[^A-Za-z0-9_.]/)[0];
     if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(head) && !names.has(head) && !['if', 'min', 'max', 'round'].includes(head)) {
       out.push(warn(part, 'designation-expr', `в designation неизвестное имя «${head}»`));
+    }
+  }
+
+  // диапазон длин из таблицы обязан пересекаться с рядом длин параметра
+  const lparam = params.find((p) => p.series?.length);
+  if (lparam && rows.length) {
+    const series = lparam.series ?? [];
+    const dead = rows.filter(([, r]) => !('lmin' in r && 'lmax' in r) || !series.some((v) => v >= r.lmin - 1e-9 && v <= r.lmax + 1e-9));
+    if (dead.length) {
+      out.push(err(part, 'series-range', `диапазон длин не пересекается с рядом «${lparam.id}»: ${dead.map(([k]) => k).join(', ')}`));
     }
   }
 

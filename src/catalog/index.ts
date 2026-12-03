@@ -33,11 +33,21 @@ const ORDER = ['iso4014', 'iso4017', 'iso4762', 'iso4032', 'iso4035', 'iso7040',
 
 export function loadCatalog(): PartDef[] {
   const list = Object.values(modules);
+  // внутри раздела — по основному стандарту (ISO → DIN → ГОСТ), затем по id;
+  // исключение — деталь, вынесенная вперёд списком ORDER
+  const rank = (p: PartDef) => {
+    const i = ORDER.indexOf(p.id);
+    if (i >= 0) return i;
+    const code = p.standards[0]?.code ?? '';
+    const family = code.startsWith('ISO') ? 0 : code.startsWith('DIN') ? 1 : 2;
+    return 100 + family;
+  };
   return list.sort((a, b) => {
     const ca = CATEGORIES.findIndex((c) => c.id === a.category), cb = CATEGORIES.findIndex((c) => c.id === b.category);
     if (ca !== cb) return ca - cb;
-    const ia = ORDER.indexOf(a.id), ib = ORDER.indexOf(b.id);
-    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    const ra = rank(a), rb = rank(b);
+    if (ra !== rb) return ra - rb;
+    return a.id.localeCompare(b.id);
   });
 }
 
