@@ -5,6 +5,7 @@ import { buildPartAsync } from '@/core/workerClient';
 import type { Val } from '@/core/expr';
 import type { BuiltPart, ParamState, PartDef } from '@/core/types';
 import { exportBomCSV, exportGLB, exportOBJ, exportSTL, fileBase, saveBlob } from '@/core/export';
+import { exportSTEP } from '@/core/step';
 import { checkJsonSize, checkInputLimits } from '@/core/limits';
 import { deletePreset, loadPresets, savePreset, type PartPreset } from '@/utils/presets';
 import type { Engine } from '@/render/engine';
@@ -178,7 +179,7 @@ export default function App() {
     if (!orig) setSel(INITIAL[0].id);
   }, [def.id]);
 
-  const onExport = useCallback(async (kind: 'stl' | 'obj' | 'glb' | 'png' | 'json' | 'csv') => {
+  const onExport = useCallback(async (kind: 'stl' | 'obj' | 'glb' | 'png' | 'json' | 'csv' | 'step') => {
     if (!part) return;
     setExporting(kind);
     try {
@@ -190,6 +191,7 @@ export default function App() {
         setTimeout(() => saveBlob(mtl, `${base}.mtl`), 500);
       } else if (kind === 'glb') saveBlob(await exportGLB(part), `${base}.glb`);
       else if (kind === 'csv') saveBlob(exportBomCSV(part), `${base}_bom.csv`);
+      else if (kind === 'step') saveBlob(new Blob([exportSTEP(part)], { type: 'model/step' }), `${base}.stp`);
       else if (kind === 'png') {
         const b = await engine.current?.snapshot();
         if (b) saveBlob(b, `${base}.png`);
