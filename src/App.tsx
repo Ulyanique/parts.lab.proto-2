@@ -5,6 +5,7 @@ import { buildPartAsync } from '@/core/workerClient';
 import type { Val } from '@/core/expr';
 import type { BuiltPart, ParamState, PartDef } from '@/core/types';
 import { exportBomCSV, exportGLB, exportOBJ, exportSTL, fileBase, saveBlob } from '@/core/export';
+import { deletePreset, loadPresets, savePreset, type PartPreset } from '@/utils/presets';
 import type { Engine } from '@/render/engine';
 import { Sidebar } from '@/ui/Sidebar';
 import { Viewport } from '@/ui/Viewport';
@@ -26,6 +27,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [ms, setMs] = useState(0);
   const [exporting, setExporting] = useState<string | null>(null);
+  const [presets, setPresets] = useState<PartPreset[]>(() => loadPresets());
   const [panels, setPanels] = useState({ left: false, right: false });
   const engine = useRef<Engine | null>(null);
 
@@ -79,6 +81,21 @@ export default function App() {
   }, [def.id]);
   const onMat = useCallback((slot: string, v: string) => {
     setMats((s) => ({ ...s, [def.id]: { ...(s[def.id] ?? {}), [slot]: v } }));
+  }, [def.id]);
+
+  const onSavePreset = useCallback((name: string) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    setPresets(savePreset({ name: trimmed, partId: def.id, params: inputs[def.id] ?? {}, mats: mats[def.id] ?? {} }));
+  }, [def.id, inputs, mats]);
+
+  const onLoadPreset = useCallback((p: PartPreset) => {
+    setInputs((s) => ({ ...s, [p.partId]: { ...p.params } }));
+    setMats((s) => ({ ...s, [p.partId]: { ...p.mats } }));
+  }, []);
+
+  const onDeletePreset = useCallback((name: string) => {
+    setPresets(deletePreset(def.id, name));
   }, [def.id]);
 
   const onApplyJson = useCallback((text: string): string | null => {
@@ -146,6 +163,10 @@ export default function App() {
           def={def} states={states} part={part} mats={matSel ?? {}}
           onParam={onParam} onMat={onMat} onApplyJson={onApplyJson} onReset={onReset}
           onExport={onExport} exporting={exporting}
+          presets={presets.filter((p) => p.partId === def.id)}
+          onSavePreset={onSavePreset}
+          onLoadPreset={onLoadPreset}
+          onDeletePreset={onDeletePreset}
         />
       </div>
     </div>
