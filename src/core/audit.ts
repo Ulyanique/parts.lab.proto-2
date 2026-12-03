@@ -4,6 +4,7 @@
  */
 import type { PartDef, NodeDef } from './types';
 import { isStandardPitch } from '../utils/threads';
+import { acrossCorners, flatsAcross } from '../utils/iso272';
 
 export interface Finding {
   level: 'error' | 'warning';
@@ -51,6 +52,11 @@ function scopeNames(def: PartDef): Set<string> {
   return names;
 }
 
+/** Разрешено ли пропустить конкретную величину строки (`s@M10` или `s`). */
+function skipped(ignore: string[], key: string, row: string): boolean {
+  return ignore.includes(`${key}@${row}`) || ignore.includes(key);
+}
+
 /** Значение по умолчанию для строки таблицы — то, с чем сверяются числа. */
 function compareNumbers(part: string, row: string, cols: Record<string, number>): Finding[] {
   const out: Finding[] = [];
@@ -72,8 +78,17 @@ function compareNumbers(part: string, row: string, cols: Record<string, number>)
       out.push(err(part, 'row-positive', `${row}.${k}: размер должен быть > 0 (${v})`));
     }
   }
+  const e = get('e');
+  const s = get('s');
+  if (typeof e === 'number' && typeof s === 'number' && e <= s) {
+    out.push(err(part, 'row-corners', `${row}: ширина по углам e (${e}) должна быть больше размера под ключ s (${s})`));
+  }
   const P = get('P');
   const d = get('d');
+  if (typeof d === 'number' && typeof e === 'number' && e <= d) {
+    out.push(err(part, 'row-corners', `${row}: ширина по углам e (${e}) должна быть больше диаметра резьбы d (${d})`));
+  }
+
   if (typeof P === 'number' && typeof d === 'number' && !isStandardPitch(d, P)) {
     out.push(err(part, 'thread-pitch', `${row}: шаг P=${P} не стандартный для d=${d} (ISO 261)`));
   }
@@ -132,7 +147,29 @@ export function auditPart(def: PartDef, opts: AuditOptions = {}): Finding[] {
       out.push(...compareNumbers(part, key, row));
     }
   }
-  for (const k of checked?.ignore ?? []) {
+  const ignore = checked?.ignore ?? [];
+  for (const [key, row] of rows) {
+    const d = row.d;
+    const s = row.s;
+    if (typeof d !== 'number' || typeof s !== 'number') continue;
+    if (skipped(ignore, 's', key)) continue;
+    const nominal = flatsAcross(d);
+    if (nominal === undefined) continue;
+    // колонка s у головок/гаек сверяется с ISO 272; у винтов с внутренним
+    // шестигранником `s` — это размер ключа, поэтому проверяем только детали,
+    // у которых в таблице есть ширина по углам e.
+    if (!('e' in row)) continue;
+    if (Math.abs(nominal - s) > 1e-9) {
+      out.push(err(part, 'iso272-flats', `${key}: размер под ключ s=${s} не совпадает с ISO 272 (${nominal}); отклонение фиксируется в checked.ignore и notes`));
+    }
+  }
+  // допуск на ширину по углам: e не должен быть больше идеального шестигранника
+  for (const [key, row] of rows) {
+    if (typeof row.e === 'number' && typeof row.s === 'number' && row.e > acrossCorners(row.s) + 0.05) {
+      out.push(err(part, 'row-corners', `${key}: e=${row.e} больше идеального шестигранника s/cos30 = ${acrossCorners(row.s).toFixed(2)}`));
+    }
+  }
+  for (const k of ignore) {
     if (!names.has(k)) out.push(warn(part, 'checked-ignore', `checked.ignore: «${k}» отсутствует в области вычислений`));
   }
 
@@ -185,6 +222,7 @@ export function auditPart(def: PartDef, opts: AuditOptions = {}): Finding[] {
     if (t.d === undefined) out.push(err(part, 'thread-d', 'узел thread без параметра d'));
     if (t.P === undefined) out.push(err(part, 'thread-P', 'узел thread без параметра P (шаг обязателен)'));
     if (typeof t.P === 'number' && t.P <= 0) out.push(err(part, 'thread-P', `шаг резьбы должен быть > 0 (${t.P})`));
+
   }
 
   /* ── ссылки на другие детали ── */

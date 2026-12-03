@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { auditCatalog, auditPart, type Finding } from '../src/core/audit';
+import { acrossCorners, flatsAcross } from '../src/utils/iso272';
 import { CATEGORIES } from '../src/catalog';
 import type { PartDef } from '../src/core/types';
 
@@ -97,6 +98,37 @@ test('audit: variant without matching standard produces a warning', () => {
   def.variants = [{ id: 'DIN 931' }];
   const f = auditPart(def);
   assert.ok(f.some((x) => x.code === 'variant-standard' && x.level === 'warning'));
+});
+
+test('audit: hex size must match ISO 272 for parts tabulated with e', () => {
+  const def = base();
+  def.table!.M8 = { d: 8, P: 1.25, s: 14, e: 15.5 };
+  assert.ok(codes(auditPart(def)).includes('iso272-flats'), 's=14 для M8 не по ISO 272');
+  const ok = base();
+  ok.table!.M8 = { d: 8, P: 1.25, s: 13, e: 14.38 };
+  assert.ok(!codes(auditPart(ok)).includes('iso272-flats'));
+});
+
+test('audit: across-corners must exceed flats and never exceed the ideal hexagon', () => {
+  const def = base();
+  def.table!.M8 = { d: 8, P: 1.25, s: 13, e: 12.5 };
+  assert.ok(codes(auditPart(def)).includes('row-corners'));
+  const def2 = base();
+  def2.table!.M8 = { d: 8, P: 1.25, s: 13, e: 16 };
+  assert.ok(codes(auditPart(def2)).includes('row-corners'), 'e > s/cos30 недопустимо');
+  const def3 = base();
+  def3.table!.M8 = { d: 8, P: 1.25, s: 13, e: 14.2 };
+  def3.checked!.ignore = ['s'];
+  assert.ok(codes(auditPart(def3)).includes('iso272-flats') === false, 's в ignore пропускает сверку с ISO 272');
+});
+
+test('iso272: reference values', () => {
+  assert.equal(flatsAcross(6), 10);
+  assert.equal(flatsAcross(8), 13);
+  assert.equal(flatsAcross(10), 16);
+  assert.equal(flatsAcross(5), 8);
+  assert.equal(flatsAcross(7.5), undefined);
+  assert.ok(acrossCorners(13) > 14.38 - 0.01 && acrossCorners(13) < 15.1);
 });
 
 test('audit: catalog reports unknown references', () => {
