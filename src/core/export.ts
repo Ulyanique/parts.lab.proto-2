@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import type { BuiltPart } from './types';
-import { MATERIALS } from '@/catalog';
+import materialsJson from '../catalog/materials.json';
 import { plainMaterial } from '@/render/materials';
+
+const MATERIALS = materialsJson as Record<string, { name: string; density: number; color: string; metalness?: number; roughness?: number }>;
 
 const TR: Record<string, string> = {
   а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p',
