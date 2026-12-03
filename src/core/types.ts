@@ -60,12 +60,25 @@ export interface CompDef {
   instances?: InstDef;
 }
 
+/** Сведения о ручной сверке табличных размеров с изданием стандарта. */
+export interface CheckedRef {
+  /** дата сверки в формате YYYY-MM-DD */
+  date: string;
+  /** издание стандарта, по которому сверялись размеры */
+  source: string;
+  /** что именно сверялось вручную (колонки таблицы, допуски) */
+  manual?: string;
+  /** ключи таблицы, которые сознательно не сверялись с продукт-стандартом */
+  ignore?: string[];
+}
+
 export interface PartDef {
   id: string;
   category: string;
   name: string;
   sub?: string;
   standards: StandardRef[];
+  checked?: CheckedRef;
   designation?: string;
   params?: ParamDef[];
   table?: Record<string, Record<string, number>>;

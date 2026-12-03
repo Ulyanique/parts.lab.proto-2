@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import type { BuiltPart } from './types';
-import { MATERIALS } from '@/catalog';
+import materialsJson from '../catalog/materials.json';
 import { plainMaterial } from '@/render/materials';
+
+const MATERIALS = materialsJson as Record<string, { name: string; density: number; color: string; metalness?: number; roughness?: number }>;
 
 const TR: Record<string, string> = {
   а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p',
@@ -37,9 +39,10 @@ function bake(part: BuiltPart): Baked[] {
     const pos = new Float32Array(p.count * 3), nor = new Float32Array(p.count * 3);
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i).applyMatrix4(m.matrix); pos.set([v.x, v.y, v.z], i * 3);
-      v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); nor.set([v.x, v.y, v.z], i * 3);
+      if (n) { v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); nor.set([v.x, v.y, v.z], i * 3); }
     }
-    out.push({ name: m.path, material: m.material, pos, nor, idx: g.index!.array });
+    const idx = g.index ? g.index.array : Array.from({ length: p.count }, (_, i) => i);
+    out.push({ name: m.path, material: m.material, pos, nor, idx });
   }
   return out;
 }
@@ -121,4 +124,27 @@ export async function exportGLB(part: BuiltPart): Promise<Blob> {
   scene.add(root);
   const res = await new GLTFExporter().parseAsync(scene, { binary: true });
   return new Blob([res as ArrayBuffer], { type: 'model/gltf-binary' });
+}
+
+/** Экспорт спецификации (BOM) в CSV (UTF-8 с BOM для Excel). */
+export function exportBomCSV(part: BuiltPart): Blob {
+  const esc = (v: string | number | undefined) => {
+    const s = String(v ?? '');
+    return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const rows: string[] = ['Уровень;Наименование;Обозначение;Стандарт;Материал;Кол-во;Масса (г)'];
+  const walk = (item: BuiltPart['bom'], depth: number) => {
+    rows.push([
+      depth,
+      item.name,
+      item.designation ?? '',
+      item.standard ?? '',
+      item.material ? (MATERIALS[item.material]?.name ?? item.material) : '',
+      item.qty,
+      item.mass.toFixed(2),
+    ].map(esc).join(';'));
+    item.children?.forEach((c) => walk(c, depth + 1));
+  };
+  walk(part.bom, 0);
+  return new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
 }

@@ -2,7 +2,12 @@ import type { PartDef, Registry } from '@/core/types';
 import materialsJson from './materials.json';
 
 /** Каталог: каждый JSON из parts/ — отдельная деталь или сборка. */
-const modules = import.meta.glob('./parts/*.json', { eager: true, import: 'default' }) as Record<string, PartDef>;
+let modules: Record<string, PartDef> = {};
+try {
+  modules = import.meta.glob('./parts/*.json', { eager: true, import: 'default' }) as Record<string, PartDef>;
+} catch {
+  modules = {};
+}
 
 export interface MaterialDef {
   name: string; color: string; metalness: number; roughness: number; density: number;
@@ -19,6 +24,7 @@ export const CATEGORIES: { id: string; name: string }[] = [
   { id: 'bearings', name: 'Подшипники' },
   { id: 'rolling', name: 'Тела качения' },
   { id: 'pins', name: 'Штифты, шпонки' },
+  { id: 'rings', name: 'Стопорные кольца' },
   { id: 'seals', name: 'Уплотнения' },
   { id: 'assemblies', name: 'Соединения' },
 ];
@@ -27,11 +33,21 @@ const ORDER = ['iso4014', 'iso4017', 'iso4762', 'iso4032', 'iso4035', 'iso7040',
 
 export function loadCatalog(): PartDef[] {
   const list = Object.values(modules);
+  // внутри раздела — по основному стандарту (ISO → DIN → ГОСТ), затем по id;
+  // исключение — деталь, вынесенная вперёд списком ORDER
+  const rank = (p: PartDef) => {
+    const i = ORDER.indexOf(p.id);
+    if (i >= 0) return i;
+    const code = p.standards[0]?.code ?? '';
+    const family = code.startsWith('ISO') ? 0 : code.startsWith('DIN') ? 1 : 2;
+    return 100 + family;
+  };
   return list.sort((a, b) => {
     const ca = CATEGORIES.findIndex((c) => c.id === a.category), cb = CATEGORIES.findIndex((c) => c.id === b.category);
     if (ca !== cb) return ca - cb;
-    const ia = ORDER.indexOf(a.id), ib = ORDER.indexOf(b.id);
-    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    const ra = rank(a), rb = rank(b);
+    if (ra !== rb) return ra - rb;
+    return a.id.localeCompare(b.id);
   });
 }
 

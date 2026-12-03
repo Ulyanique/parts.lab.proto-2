@@ -1,0 +1,161 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { auditCatalog, auditMaterials, auditPart, type Finding } from '../src/core/audit';
+import { acrossCorners, flatsAcross } from '../src/utils/iso272';
+import { densityOf, REFERENCE_DENSITY } from '../src/utils/densities';
+import { MATERIALS } from '../src/catalog';
+import { CATEGORIES } from '../src/catalog';
+import type { PartDef } from '../src/core/types';
+
+const dir = path.resolve('src/catalog/parts');
+const parts: PartDef[] = fs
+  .readdirSync(dir)
+  .filter((f) => f.endsWith('.json'))
+  .map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
+
+const base = (): PartDef => ({
+  id: 'test_part',
+  category: 'fasteners',
+  name: 'Тестовая деталь',
+  standards: [{ code: 'ISO 4014', rel: 'осн.' }],
+  checked: { date: '2026-01-01', source: 'ISO 4014:2011' },
+  params: [{ id: 'size', label: 'Размер', type: 'select', fromTable: true, key: true, default: 'M8' }],
+  table: { M8: { d: 8, P: 1.25, s: 13 } },
+  components: [{ name: 'Тело', node: { op: 'thread', d: 'd', P: 'P', z0: 0, z1: 10 } }],
+});
+
+const codes = (f: Finding[]) => f.map((x) => x.code);
+const errors = (f: Finding[]) => f.filter((x) => x.level === 'error');
+
+test('catalog: passes the standard-compliance audit', () => {
+  const findings = auditCatalog(parts, { categories: CATEGORIES.map((c) => c.id), today: '2030-01-01' });
+  assert.deepEqual(errors(findings), [], 'каталог должен проходить аудит без ошибок');
+});
+
+test('catalog: every part records the standard it was verified against', () => {
+  for (const def of parts) {
+    assert.ok(def.checked, `${def.id}: нет блока checked`);
+    assert.match(def.checked!.date, /^\d{4}-\d{2}-\d{2}$/, `${def.id}: дата сверки в формате YYYY-MM-DD`);
+    assert.ok(def.checked!.source.trim().length > 0, `${def.id}: не указано издание стандарта`);
+    assert.ok(!def.checked!.date.startsWith('20') || def.checked!.date <= new Date().toISOString().slice(0, 10), `${def.id}: дата сверки в будущем`);
+  }
+});
+
+test('audit: a part without checked is rejected', () => {
+  const def = base();
+  delete def.checked;
+  assert.ok(codes(auditPart(def)).includes('checked-missing'));
+});
+
+test('audit: non-standard thread pitch is rejected', () => {
+  const def = base();
+  def.table!.M8.P = 1.3;
+  assert.ok(codes(auditPart(def)).includes('thread-pitch'), 'P=1.3 не стандартный шаг для M8');
+});
+
+test('audit: threaded table without a thread node is rejected', () => {
+  const def = base();
+  def.components = [{ name: 'Тело', node: { op: 'cylinder', r: 4, z0: 0, z1: 10 } }];
+  assert.ok(codes(auditPart(def)).includes('thread-missing'));
+});
+
+test('audit: assemblege borrowing threads from a referenced part is allowed', () => {
+  const def = base();
+  def.components = [{ name: 'Болт', ref: 'iso4014', params: { size: 'size', l: 30 } }];
+  assert.ok(!codes(auditPart(def)).includes('thread-missing'));
+});
+
+test('audit: primary standard must be the first entry and flagged', () => {
+  const def = base();
+  def.standards = [{ code: 'DIN 931', rel: '≈' }];
+  assert.ok(codes(auditPart(def)).includes('standard-primary'));
+  const def2 = base();
+  def2.standards = [{ code: 'ISO 4014', rel: 'осн.' }, { code: 'DIN 931', rel: 'осн.' }];
+  assert.ok(codes(auditPart(def2)).includes('standard-primary'));
+});
+
+test('audit: unknown category and broken row columns are reported', () => {
+  const def = base();
+  def.category = 'no_such_category';
+  def.table!.M10 = { d: 10, P: 1.5 };
+  const found = codes(auditPart(def, { categories: ['fasteners'] }));
+  assert.ok(found.includes('category-unknown'));
+  assert.ok(found.includes('row-columns'));
+});
+
+test('audit: impossible dimensions are reported', () => {
+  const def = base();
+  def.table!.M8.s = -5;
+  assert.ok(codes(auditPart(def)).includes('row-positive'));
+  const def2 = base();
+  def2.table!.M8 = { d: 8, P: 1.25, s: 13, d1: 12, d2: 10 };
+  assert.ok(codes(auditPart(def2)).includes('row-order'), 'd2 < d1 должно ловиться');
+});
+
+test('audit: variant without matching standard produces a warning', () => {
+  const def = base();
+  def.params!.push({ id: 'std', label: 'Стандарт', type: 'variant' });
+  def.variants = [{ id: 'DIN 931' }];
+  const f = auditPart(def);
+  assert.ok(f.some((x) => x.code === 'variant-standard' && x.level === 'warning'));
+});
+
+test('audit: hex size must match ISO 272 for parts tabulated with e', () => {
+  const def = base();
+  def.table!.M8 = { d: 8, P: 1.25, s: 14, e: 15.5 };
+  assert.ok(codes(auditPart(def)).includes('iso272-flats'), 's=14 для M8 не по ISO 272');
+  const ok = base();
+  ok.table!.M8 = { d: 8, P: 1.25, s: 13, e: 14.38 };
+  assert.ok(!codes(auditPart(ok)).includes('iso272-flats'));
+});
+
+test('audit: across-corners must exceed flats and never exceed the ideal hexagon', () => {
+  const def = base();
+  def.table!.M8 = { d: 8, P: 1.25, s: 13, e: 12.5 };
+  assert.ok(codes(auditPart(def)).includes('row-corners'));
+  const def2 = base();
+  def2.table!.M8 = { d: 8, P: 1.25, s: 13, e: 16 };
+  assert.ok(codes(auditPart(def2)).includes('row-corners'), 'e > s/cos30 недопустимо');
+  const def3 = base();
+  def3.table!.M8 = { d: 8, P: 1.25, s: 13, e: 14.2 };
+  def3.checked!.ignore = ['s'];
+  assert.ok(codes(auditPart(def3)).includes('iso272-flats') === false, 's в ignore пропускает сверку с ISO 272');
+});
+
+test('iso272: reference values', () => {
+  assert.equal(flatsAcross(6), 10);
+  assert.equal(flatsAcross(8), 13);
+  assert.equal(flatsAcross(10), 16);
+  assert.equal(flatsAcross(5), 8);
+  assert.equal(flatsAcross(7.5), undefined);
+  assert.ok(acrossCorners(13) > 14.38 - 0.01 && acrossCorners(13) < 15.1);
+});
+
+test('audit: material slots must reference declared materials', () => {
+  const mats = { plain_steel: { density: 7.85 } };
+  const def = base();
+  def.materials = { body: { label: 'Материал', options: ['plain_steel', 'no_such'], default: 'plain_steel' } };
+  def.components = [{ name: 'Тело', material: '$body', node: { op: 'thread', d: 8, P: 1.25, z0: 0, z1: 10 } }];
+  const found = codes(auditPart(def, { materials: mats }));
+  assert.ok(found.includes('material-missing'), 'неизвестный материал слота должен ловиться');
+  const broken = { ...def, materials: { body: { label: 'М', options: ['plain_steel'], default: 'no_such' } } };
+  assert.ok(codes(auditPart(broken, { materials: mats })).includes('material-slot'), 'default вне options');
+});
+
+test('audit: catalog material densities match the reference table', () => {
+  const findings = auditMaterials(MATERIALS as never);
+  assert.deepEqual(findings.filter((f) => f.level === 'error'), []);
+  const bad = auditMaterials({ plain_steel: { density: 9.5 } });
+  assert.ok(bad.some((f) => f.code === 'density'), 'завышенная плотность стали должна ловиться');
+  assert.ok(densityOf('plain_steel') === 7.85);
+  assert.ok(Object.keys(REFERENCE_DENSITY).length >= Object.keys(MATERIALS).length);
+});
+
+test('audit: catalog reports unknown references', () => {
+  const def = base();
+  def.components = [{ name: 'X', ref: 'nope' }];
+  const found = auditCatalog([def], { categories: ['fasteners'] });
+  assert.ok(codes(found).includes('ref-missing'));
+});

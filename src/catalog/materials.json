@@ -1,303 +1,303 @@
 {
-  "zinc_blue": {
-    "name": "Сталь, цинк белый (Zn8/A2C)",
-    "color": "#bdc5cd",
-    "metalness": 1,
-    "roughness": 0.3,
-    "density": 7.85,
-    "clearcoat": 0.12,
-    "clearcoatRoughness": 0.35,
-    "micro": {
-      "scale": 22,
-      "bump": 0.004,
-      "rough": 0.1,
-      "mottle": 3.08,
-      "mottleAmp": 0.045
-    }
-  },
-  "zinc_yellow": {
-    "name": "Сталь, цинк жёлтый (Zn8/C)",
-    "color": "#d6b04a",
-    "metalness": 1,
-    "roughness": 0.27,
-    "density": 7.85,
-    "clearcoat": 0.2,
-    "clearcoatRoughness": 0.3,
-    "iridescence": 0.35,
-    "iridescenceIOR": 1.5,
-    "iridescenceThickness": [
-      180,
-      520
-    ],
-    "micro": {
-      "scale": 22,
-      "bump": 0.004,
-      "rough": 0.08,
-      "mottle": 2.42,
-      "mottleAmp": 0.054
-    }
-  },
-  "black_oxide": {
-    "name": "Сталь, оксидирование (чёрное)",
-    "color": "#2c2e31",
-    "metalness": 0.9,
-    "roughness": 0.42,
-    "density": 7.85,
-    "clearcoat": 0.35,
-    "clearcoatRoughness": 0.32,
-    "micro": {
-      "scale": 28,
-      "bump": 0.003,
-      "rough": 0.12,
-      "mottle": 4.4,
-      "mottleAmp": 0.027
-    }
-  },
-  "hdg": {
-    "name": "Сталь, горячее цинкование",
-    "color": "#a6abaf",
-    "metalness": 1,
-    "roughness": 0.55,
-    "density": 7.85,
-    "micro": {
-      "scale": 12,
-      "bump": 0.012,
-      "rough": 0.16,
-      "mottle": 0.55,
-      "mottleAmp": 0.2
-    }
-  },
-  "stainless_a2": {
-    "name": "Нерж. сталь A2-70 (AISI 304)",
-    "color": "#c9cbce",
-    "metalness": 1,
-    "roughness": 0.22,
-    "density": 7.9,
-    "micro": {
-      "scale": 40,
-      "bump": 0.002,
-      "rough": 0.07,
-      "mottle": 6.6,
-      "mottleAmp": 0.018
-    }
-  },
-  "plain_steel": {
-    "name": "Сталь, светлая (без покрытия)",
-    "color": "#aeb1b5",
-    "metalness": 1,
-    "roughness": 0.33,
-    "density": 7.85,
-    "micro": {
-      "scale": 30,
-      "bump": 0.003,
-      "rough": 0.09,
-      "mottle": 5.5,
-      "mottleAmp": 0.027
-    }
-  },
-  "phosphate": {
-    "name": "Сталь, фосфатирование",
-    "color": "#44474a",
-    "metalness": 0.6,
-    "roughness": 0.72,
-    "density": 7.85,
-    "micro": {
-      "scale": 26,
-      "bump": 0.008,
-      "rough": 0.1,
-      "mottle": 1.5,
-      "mottleAmp": 0.08
-    }
-  },
-  "brass": {
-    "name": "Латунь Л63 (CuZn37)",
-    "color": "#d9ad5e",
-    "metalness": 1,
-    "roughness": 0.2,
-    "density": 8.45,
-    "micro": {
-      "scale": 36,
-      "bump": 0.0025,
-      "rough": 0.06,
-      "mottle": 4.84,
-      "mottleAmp": 0.023
-    }
-  },
-  "aluminium": {
-    "name": "Алюминий, анод. (EN AW-6082)",
-    "color": "#d0d4d9",
-    "metalness": 1,
-    "roughness": 0.4,
-    "density": 2.7,
-    "micro": {
-      "scale": 30,
-      "bump": 0.004,
-      "rough": 0.1,
-      "mottle": 3.96,
-      "mottleAmp": 0.036
-    }
-  },
-  "steel_plate": {
-    "name": "Сталь S235 (прокат)",
-    "color": "#8e9296",
-    "metalness": 1,
-    "roughness": 0.5,
-    "density": 7.85,
-    "micro": {
-      "scale": 14,
-      "bump": 0.01,
-      "rough": 0.14,
-      "mottle": 0.7,
-      "mottleAmp": 0.18
-    }
-  },
-  "bearing_steel": {
-    "name": "Сталь 100Cr6 / ШХ15, полированная",
-    "color": "#d3d6da",
-    "metalness": 1,
-    "roughness": 0.07,
-    "density": 7.81,
-    "micro": {
-      "scale": 60,
-      "bump": 0.0008,
-      "rough": 0.025,
-      "mottle": 4,
-      "mottleAmp": 0.015
-    }
-  },
-  "bearing_ring": {
-    "name": "Сталь 100Cr6 / ШХ15, шлифованная",
-    "color": "#c6c9cd",
-    "metalness": 1,
-    "roughness": 0.17,
-    "density": 7.81,
-    "micro": {
-      "scale": 50,
-      "bump": 0.0012,
-      "rough": 0.05,
-      "mottle": 3,
-      "mottleAmp": 0.03,
-      "turned": 90
-    }
-  },
-  "stainless_440c": {
-    "name": "Нерж. сталь AISI 440C, полированная",
-    "color": "#cfd1d4",
-    "metalness": 1,
-    "roughness": 0.09,
-    "density": 7.65,
-    "micro": {
-      "scale": 60,
-      "bump": 0.0008,
-      "rough": 0.03,
-      "mottle": 4,
-      "mottleAmp": 0.015
-    }
-  },
-  "ceramic_si3n4": {
-    "name": "Керамика Si₃N₄",
-    "color": "#23262b",
-    "metalness": 0,
-    "roughness": 0.1,
-    "density": 3.2,
-    "clearcoat": 0.6,
-    "clearcoatRoughness": 0.08,
-    "specularIntensity": 1,
-    "micro": {
-      "scale": 60,
-      "bump": 0.0005,
-      "rough": 0.02,
-      "mottle": 3,
-      "mottleAmp": 0.02
-    }
-  },
-  "steel_cage": {
-    "name": "Сталь листовая, штамповка",
-    "color": "#9ea2a6",
-    "metalness": 1,
-    "roughness": 0.4,
-    "density": 7.85,
-    "micro": {
-      "scale": 24,
-      "bump": 0.005,
-      "rough": 0.1,
-      "mottle": 3.52,
-      "mottleAmp": 0.045
-    }
-  },
-  "polyamide": {
-    "name": "Полиамид PA66-GF25",
-    "color": "#d1b783",
-    "metalness": 0,
-    "roughness": 0.5,
-    "density": 1.35,
-    "sheen": 0.3,
-    "micro": {
-      "scale": 30,
-      "bump": 0.008,
-      "rough": 0.12,
-      "mottle": 1.2,
-      "mottleAmp": 0.1
-    }
-  },
-  "nylon_blue": {
-    "name": "Полиамид PA6 (вставка, синий)",
-    "color": "#2b58b8",
-    "metalness": 0,
-    "roughness": 0.55,
-    "density": 1.14,
-    "sheen": 0.2,
-    "micro": {
-      "scale": 26,
-      "bump": 0.01,
-      "rough": 0.12,
-      "mottle": 1.5,
-      "mottleAmp": 0.08
-    }
-  },
-  "rubber_nbr": {
-    "name": "Резина NBR 70 Sh A",
-    "color": "#171717",
-    "metalness": 0,
-    "roughness": 0.82,
-    "density": 1.25,
-    "sheen": 0.35,
-    "micro": {
-      "scale": 24,
-      "bump": 0.012,
-      "rough": 0.1,
-      "mottle": 1.8,
-      "mottleAmp": 0.08
-    }
-  },
-  "rubber_fkm": {
-    "name": "Фторкаучук FKM 75 Sh A",
-    "color": "#3a2a1c",
-    "metalness": 0,
-    "roughness": 0.78,
-    "density": 1.9,
-    "sheen": 0.35,
-    "micro": {
-      "scale": 24,
-      "bump": 0.012,
-      "rough": 0.1,
-      "mottle": 1.8,
-      "mottleAmp": 0.08
-    }
-  },
-  "silicone_red": {
-    "name": "Силикон VMQ 70 Sh A, красный",
-    "color": "#a3231f",
-    "metalness": 0,
-    "roughness": 0.62,
-    "density": 1.15,
-    "sheen": 0.3,
-    "micro": {
-      "scale": 20,
-      "bump": 0.008,
-      "rough": 0.08,
-      "mottle": 1.5,
-      "mottleAmp": 0.05
-    }
+ "zinc_blue": {
+  "name": "Сталь, цинк белый (Zn8/A2C)",
+  "color": "#bdc5cd",
+  "metalness": 1,
+  "roughness": 0.3,
+  "density": 7.85,
+  "clearcoat": 0.12,
+  "clearcoatRoughness": 0.35,
+  "micro": {
+   "scale": 22,
+   "bump": 0.004,
+   "rough": 0.1,
+   "mottle": 3.08,
+   "mottleAmp": 0.045
   }
+ },
+ "zinc_yellow": {
+  "name": "Сталь, цинк жёлтый (Zn8/C)",
+  "color": "#d6b04a",
+  "metalness": 1,
+  "roughness": 0.27,
+  "density": 7.85,
+  "clearcoat": 0.2,
+  "clearcoatRoughness": 0.3,
+  "iridescence": 0.35,
+  "iridescenceIOR": 1.5,
+  "iridescenceThickness": [
+   180,
+   520
+  ],
+  "micro": {
+   "scale": 22,
+   "bump": 0.004,
+   "rough": 0.08,
+   "mottle": 2.42,
+   "mottleAmp": 0.054
+  }
+ },
+ "black_oxide": {
+  "name": "Сталь, оксидирование (чёрное)",
+  "color": "#2c2e31",
+  "metalness": 0.9,
+  "roughness": 0.42,
+  "density": 7.85,
+  "clearcoat": 0.35,
+  "clearcoatRoughness": 0.32,
+  "micro": {
+   "scale": 28,
+   "bump": 0.003,
+   "rough": 0.12,
+   "mottle": 4.4,
+   "mottleAmp": 0.027
+  }
+ },
+ "hdg": {
+  "name": "Сталь, горячее цинкование",
+  "color": "#a6abaf",
+  "metalness": 1,
+  "roughness": 0.55,
+  "density": 7.85,
+  "micro": {
+   "scale": 12,
+   "bump": 0.012,
+   "rough": 0.16,
+   "mottle": 0.55,
+   "mottleAmp": 0.2
+  }
+ },
+ "stainless_a2": {
+  "name": "Нерж. сталь A2-70 (AISI 304)",
+  "color": "#c9cbce",
+  "metalness": 1,
+  "roughness": 0.22,
+  "density": 7.9,
+  "micro": {
+   "scale": 40,
+   "bump": 0.002,
+   "rough": 0.07,
+   "mottle": 6.6,
+   "mottleAmp": 0.018
+  }
+ },
+ "plain_steel": {
+  "name": "Сталь, светлая (без покрытия)",
+  "color": "#aeb1b5",
+  "metalness": 1,
+  "roughness": 0.33,
+  "density": 7.85,
+  "micro": {
+   "scale": 30,
+   "bump": 0.003,
+   "rough": 0.09,
+   "mottle": 5.5,
+   "mottleAmp": 0.027
+  }
+ },
+ "phosphate": {
+  "name": "Сталь, фосфатирование",
+  "color": "#44474a",
+  "metalness": 0.6,
+  "roughness": 0.72,
+  "density": 7.85,
+  "micro": {
+   "scale": 26,
+   "bump": 0.008,
+   "rough": 0.1,
+   "mottle": 1.5,
+   "mottleAmp": 0.08
+  }
+ },
+ "brass": {
+  "name": "Латунь Л63 (CuZn37)",
+  "color": "#d9ad5e",
+  "metalness": 1,
+  "roughness": 0.2,
+  "density": 8.44,
+  "micro": {
+   "scale": 36,
+   "bump": 0.0025,
+   "rough": 0.06,
+   "mottle": 4.84,
+   "mottleAmp": 0.023
+  }
+ },
+ "aluminium": {
+  "name": "Алюминий, анод. (EN AW-6082)",
+  "color": "#d0d4d9",
+  "metalness": 1,
+  "roughness": 0.4,
+  "density": 2.7,
+  "micro": {
+   "scale": 30,
+   "bump": 0.004,
+   "rough": 0.1,
+   "mottle": 3.96,
+   "mottleAmp": 0.036
+  }
+ },
+ "steel_plate": {
+  "name": "Сталь S235 (прокат)",
+  "color": "#8e9296",
+  "metalness": 1,
+  "roughness": 0.5,
+  "density": 7.85,
+  "micro": {
+   "scale": 14,
+   "bump": 0.01,
+   "rough": 0.14,
+   "mottle": 0.7,
+   "mottleAmp": 0.18
+  }
+ },
+ "bearing_steel": {
+  "name": "Сталь 100Cr6 / ШХ15, полированная",
+  "color": "#d3d6da",
+  "metalness": 1,
+  "roughness": 0.07,
+  "density": 7.81,
+  "micro": {
+   "scale": 60,
+   "bump": 0.0008,
+   "rough": 0.025,
+   "mottle": 4,
+   "mottleAmp": 0.015
+  }
+ },
+ "bearing_ring": {
+  "name": "Сталь 100Cr6 / ШХ15, шлифованная",
+  "color": "#c6c9cd",
+  "metalness": 1,
+  "roughness": 0.17,
+  "density": 7.81,
+  "micro": {
+   "scale": 50,
+   "bump": 0.0012,
+   "rough": 0.05,
+   "mottle": 3,
+   "mottleAmp": 0.03,
+   "turned": 90
+  }
+ },
+ "stainless_440c": {
+  "name": "Нерж. сталь AISI 440C, полированная",
+  "color": "#cfd1d4",
+  "metalness": 1,
+  "roughness": 0.09,
+  "density": 7.65,
+  "micro": {
+   "scale": 60,
+   "bump": 0.0008,
+   "rough": 0.03,
+   "mottle": 4,
+   "mottleAmp": 0.015
+  }
+ },
+ "ceramic_si3n4": {
+  "name": "Керамика Si₃N₄",
+  "color": "#23262b",
+  "metalness": 0,
+  "roughness": 0.1,
+  "density": 3.2,
+  "clearcoat": 0.6,
+  "clearcoatRoughness": 0.08,
+  "specularIntensity": 1,
+  "micro": {
+   "scale": 60,
+   "bump": 0.0005,
+   "rough": 0.02,
+   "mottle": 3,
+   "mottleAmp": 0.02
+  }
+ },
+ "steel_cage": {
+  "name": "Сталь листовая, штамповка",
+  "color": "#9ea2a6",
+  "metalness": 1,
+  "roughness": 0.4,
+  "density": 7.85,
+  "micro": {
+   "scale": 24,
+   "bump": 0.005,
+   "rough": 0.1,
+   "mottle": 3.52,
+   "mottleAmp": 0.045
+  }
+ },
+ "polyamide": {
+  "name": "Полиамид PA66-GF25",
+  "color": "#d1b783",
+  "metalness": 0,
+  "roughness": 0.5,
+  "density": 1.32,
+  "sheen": 0.3,
+  "micro": {
+   "scale": 30,
+   "bump": 0.008,
+   "rough": 0.12,
+   "mottle": 1.2,
+   "mottleAmp": 0.1
+  }
+ },
+ "nylon_blue": {
+  "name": "Полиамид PA6 (вставка, синий)",
+  "color": "#2b58b8",
+  "metalness": 0,
+  "roughness": 0.55,
+  "density": 1.14,
+  "sheen": 0.2,
+  "micro": {
+   "scale": 26,
+   "bump": 0.01,
+   "rough": 0.12,
+   "mottle": 1.5,
+   "mottleAmp": 0.08
+  }
+ },
+ "rubber_nbr": {
+  "name": "Резина NBR 70 Sh A",
+  "color": "#171717",
+  "metalness": 0,
+  "roughness": 0.82,
+  "density": 1.25,
+  "sheen": 0.35,
+  "micro": {
+   "scale": 24,
+   "bump": 0.012,
+   "rough": 0.1,
+   "mottle": 1.8,
+   "mottleAmp": 0.08
+  }
+ },
+ "rubber_fkm": {
+  "name": "Фторкаучук FKM 75 Sh A",
+  "color": "#3a2a1c",
+  "metalness": 0,
+  "roughness": 0.78,
+  "density": 1.9,
+  "sheen": 0.35,
+  "micro": {
+   "scale": 24,
+   "bump": 0.012,
+   "rough": 0.1,
+   "mottle": 1.8,
+   "mottleAmp": 0.08
+  }
+ },
+ "silicone_red": {
+  "name": "Силикон VMQ 70 Sh A, красный",
+  "color": "#a3231f",
+  "metalness": 0,
+  "roughness": 0.62,
+  "density": 1.15,
+  "sheen": 0.3,
+  "micro": {
+   "scale": 20,
+   "bump": 0.008,
+   "rough": 0.08,
+   "mottle": 1.5,
+   "mottleAmp": 0.05
+  }
+ }
 }

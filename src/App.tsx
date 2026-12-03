@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { loadCatalog, makeRegistry } from '@/catalog';
 import { buildPart, resolveParams } from '@/core/build';
+import { buildPartAsync } from '@/core/workerClient';
 import type { Val } from '@/core/expr';
 import type { BuiltPart, ParamState, PartDef } from '@/core/types';
-import { exportGLB, exportOBJ, exportSTL, fileBase, saveBlob } from '@/core/export';
+import { exportBomCSV, exportGLB, exportOBJ, exportSTL, fileBase, saveBlob } from '@/core/export';
+import { deletePreset, loadPresets, savePreset, type PartPreset } from '@/utils/presets';
 import type { Engine } from '@/render/engine';
 import { Sidebar } from '@/ui/Sidebar';
 import { Viewport } from '@/ui/Viewport';
@@ -25,10 +27,10 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [ms, setMs] = useState(0);
   const [exporting, setExporting] = useState<string | null>(null);
+  const [presets, setPresets] = useState<PartPreset[]>(() => loadPresets());
   const [panels, setPanels] = useState({ left: false, right: false });
   const engine = useRef<Engine | null>(null);
 
-  const registry = useMemo(() => makeRegistry(catalog), [catalog]);
   const def = catalog.find((p) => p.id === sel) ?? catalog[0];
   const input = inputs[def.id];
   const matSel = mats[def.id];
@@ -38,21 +40,39 @@ export default function App() {
   }, [def, input]);
 
   useEffect(() => {
+    let cancelled = false;
     setBusy(true);
     const t = setTimeout(() => {
-      try {
-        const t0 = performance.now();
-        const p = buildPart(def, input ?? {}, registry, matSel ?? {});
-        setMs(Math.round(performance.now() - t0));
-        setPart(p);
-        setError(null);
-      } catch (e) {
-        setError((e as Error).message);
-      }
-      setBusy(false);
+      buildPartAsync(def, input ?? {}, catalog, matSel ?? {})
+        .then(({ part: p, ms: elapsed }) => {
+          if (cancelled) {
+            for (const m of p.meshes) m.geometry.dispose();
+            return;
+          }
+          setMs(elapsed);
+          setPart((prev) => {
+            if (prev) {
+              const seen = new Set(p.meshes.map((m) => m.geometry));
+              for (const m of prev.meshes) {
+                if (!seen.has(m.geometry)) m.geometry.dispose();
+              }
+            }
+            return p;
+          });
+          setError(null);
+          setBusy(false);
+        })
+        .catch((e) => {
+          if (cancelled) return;
+          setError((e as Error).message);
+          setBusy(false);
+        });
     }, 30);
-    return () => clearTimeout(t);
-  }, [def, input, matSel, registry]);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [def, input, matSel, catalog]);
 
   useEffect(() => { history.replaceState(null, '', `#${encodeURIComponent(def.id)}`); document.title = `${def.standards[0]?.code} · Geometria`; }, [def]);
 
@@ -61,6 +81,34 @@ export default function App() {
   }, [def.id]);
   const onMat = useCallback((slot: string, v: string) => {
     setMats((s) => ({ ...s, [def.id]: { ...(s[def.id] ?? {}), [slot]: v } }));
+  }, [def.id]);
+
+  const onSavePreset = useCallback((name: string) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    setPresets(savePreset({ name: trimmed, partId: def.id, params: inputs[def.id] ?? {}, mats: mats[def.id] ?? {} }));
+  }, [def.id, inputs, mats]);
+
+  const onLoadPreset = useCallback((p: PartPreset) => {
+    setInputs((s) => ({ ...s, [p.partId]: { ...p.params } }));
+    setMats((s) => ({ ...s, [p.partId]: { ...p.mats } }));
+  }, []);
+
+  const onDeletePreset = useCallback((name: string) => {
+    setPresets(deletePreset(def.id, name));
+  }, [def.id]);
+
+  const onResetParams = useCallback(() => {
+    setInputs((s) => {
+      const next = { ...s };
+      delete next[def.id];
+      return next;
+    });
+    setMats((s) => {
+      const next = { ...s };
+      delete next[def.id];
+      return next;
+    });
   }, [def.id]);
 
   const onApplyJson = useCallback((text: string): string | null => {
@@ -90,7 +138,7 @@ export default function App() {
     if (!orig) setSel(INITIAL[0].id);
   }, [def.id]);
 
-  const onExport = useCallback(async (kind: 'stl' | 'obj' | 'glb' | 'png' | 'json') => {
+  const onExport = useCallback(async (kind: 'stl' | 'obj' | 'glb' | 'png' | 'json' | 'csv') => {
     if (!part) return;
     setExporting(kind);
     try {
@@ -101,6 +149,7 @@ export default function App() {
         saveBlob(obj, `${base}.obj`);
         setTimeout(() => saveBlob(mtl, `${base}.mtl`), 500);
       } else if (kind === 'glb') saveBlob(await exportGLB(part), `${base}.glb`);
+      else if (kind === 'csv') saveBlob(exportBomCSV(part), `${base}_bom.csv`);
       else if (kind === 'png') {
         const b = await engine.current?.snapshot();
         if (b) saveBlob(b, `${base}.png`);
@@ -127,6 +176,12 @@ export default function App() {
           def={def} states={states} part={part} mats={matSel ?? {}}
           onParam={onParam} onMat={onMat} onApplyJson={onApplyJson} onReset={onReset}
           onExport={onExport} exporting={exporting}
+          presets={presets.filter((p) => p.partId === def.id)}
+          onSavePreset={onSavePreset}
+          onLoadPreset={onLoadPreset}
+          onDeletePreset={onDeletePreset}
+          hasCustomParams={Object.keys(input ?? {}).length > 0 || Object.keys(matSel ?? {}).length > 0}
+          onResetParams={onResetParams}
         />
       </div>
     </div>

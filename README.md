@@ -1,2 +1,51 @@
-# parts.lab.proto-2
+# Geometria (`parts.lab.proto-2`)
 
+Параметрический 3D-генератор стандартных машиностроительных деталей и сборок (ISO / DIN / ГОСТ) в браузере с расчётом массы, объёма, спецификации (BOM) и экспортом в CAD/3D форматы.
+
+## Возможности
+
+- **Декларативный JSON-каталог** (`src/catalog/parts/*.json`) — 20 стандартных деталей и сборок (болты, гайки, шайбы, винты, подшипники, шпонки, кольца).
+- **Безопасный вычислитель выражений** (`src/core/expr.ts`) — расчёт параметров и формул без `eval()`.
+- **Web Worker** (`src/core/worker.ts`, `src/core/workerClient.ts`) — неблокирующая генерация 3D-геометрии и CSG-операций с передачей буферов через `Transferable`.
+- **3D-вьюпорт** (`src/render/engine.ts`) — PBR-материалы, GTAO, каркас, сечение, авто-вращение и габаритный бокс (`Bounding Box`).
+- **Аудит стандартов** (`src/core/audit.ts`, `scripts/audit.ts`) — проверка кодов стандартов, обязательной сверки `checked`, однородности таблиц и стандартности шагов резьбы (ISO 261/724).
+- **Экспорт** (`src/core/export.ts`) — `STL`, `OBJ + MTL`, `GLB`, `PNG`, `JSON`, а также спецификация (BOM) в `CSV`.
+
+## Стек
+
+- React 19, TypeScript, Vite (`vite-plugin-singlefile`), Tailwind CSS v4
+- Three.js, `three-bvh-csg`, `three-mesh-bvh`
+
+## Архитектура
+
+Проект построен по принципу максимальной модульности и строгой изоляции слоёв (см. [AGENTS.md](./AGENTS.md)):
+
+```text
+src/
+├── core/        # Headless-ядро: expr, geom, build, export, worker, types
+├── catalog/     # Декларативные JSON-описания деталей и материалов
+├── render/      # Three.js сцена, свет, постпроцессинг, материалы
+├── ui/          # Тонкий React-интерфейс (Sidebar, Viewport, Inspector)
+└── utils/       # Вспомогательные утилиты
+tests/           # Юнит- и интеграционные тесты (node --test + tsx)
+scripts/         # CLI-инструменты (selftest.ts)
+```
+
+## Команды
+
+```bash
+npm install          # Установка зависимостей
+npm run dev          # Локальный dev-сервер
+npm run typecheck    # Проверка типов TypeScript (tsc --noEmit)
+npm test             # Юнит- и интеграционные тесты (включая аудит каталога)
+npm run audit        # Соответствие каталога стандартам (коды, checked, таблицы, резьба)
+npm run selftest     # Headless-проверка сборки и топологии всех деталей каталога
+npm run build        # Продакшн-сборка (dist/index.html + worker)
+npm run verify       # typecheck + тесты + аудит + selftest одной командой
+```
+
+## Документация
+
+- [AGENTS.md](./AGENTS.md) — архитектурный стандарт модульности и правила разработки.
+- [CONTRIBUTING.md](./CONTRIBUTING.md) — руководство по внесению изменений и оформлению PR.
+- [src/catalog/README.md](./src/catalog/README.md) — формат JSON-описания деталей.

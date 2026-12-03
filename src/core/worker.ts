@@ -1,0 +1,113 @@
+import { makeRegistry } from '@/catalog';
+import { buildPart } from './build';
+import type { Val } from './expr';
+import type { PartDef } from './types';
+
+export interface WorkerReq {
+  reqId: number;
+  def: PartDef;
+  input: Record<string, Val>;
+  catalog: PartDef[];
+  matSel: Record<string, string>;
+}
+
+export interface SerializedMesh {
+  name: string;
+  path: string;
+  material: string;
+  pos: Float32Array;
+  nor: Float32Array | null;
+  idx: Uint16Array | Uint32Array | null;
+  matrix: number[];
+  volume: number;
+}
+
+export interface WorkerRes {
+  reqId: number;
+  ok: true;
+  ms: number;
+  part: {
+    def: PartDef;
+    meshes: SerializedMesh[];
+    bom: ReturnType<typeof buildPart>['bom'];
+    mass: number;
+    volume: number;
+    designation: string;
+    scope: Record<string, string | number | boolean>;
+    dims: { id: string; label: string; unit: string; value: number }[];
+    triangles: number;
+  };
+}
+
+export interface WorkerErr {
+  reqId: number;
+  ok: false;
+  error: string;
+}
+
+self.onmessage = (e: MessageEvent<WorkerReq>) => {
+  const { reqId, def, input, catalog, matSel } = e.data;
+  try {
+    const t0 = performance.now();
+    const reg = makeRegistry(catalog);
+    const built = buildPart(def, input, reg, matSel);
+    const ms = Math.round(performance.now() - t0);
+
+    const transfer: Transferable[] = [];
+    const meshes: SerializedMesh[] = built.meshes.map((m) => {
+      const posAttr = m.geometry.getAttribute('position');
+      const norAttr = m.geometry.getAttribute('normal');
+      const idxAttr = m.geometry.getIndex();
+
+      const pos = new Float32Array(posAttr.array as Float32Array);
+      const nor = norAttr ? new Float32Array(norAttr.array as Float32Array) : null;
+      const idx = idxAttr
+        ? (idxAttr.array instanceof Uint32Array
+            ? new Uint32Array(idxAttr.array)
+            : new Uint16Array(idxAttr.array))
+        : null;
+
+      transfer.push(pos.buffer);
+      if (nor) transfer.push(nor.buffer);
+      if (idx) transfer.push(idx.buffer);
+
+      m.geometry.dispose();
+
+      return {
+        name: m.name,
+        path: m.path,
+        material: m.material,
+        pos,
+        nor,
+        idx,
+        matrix: Array.from(m.matrix.elements),
+        volume: m.volume,
+      };
+    });
+
+    const msg: WorkerRes = {
+      reqId,
+      ok: true,
+      ms,
+      part: {
+        def: built.def,
+        meshes,
+        bom: built.bom,
+        mass: built.mass,
+        volume: built.volume,
+        designation: built.designation,
+        scope: built.scope,
+        dims: built.dims,
+        triangles: built.triangles,
+      },
+    };
+    (self as unknown as Worker).postMessage(msg, transfer);
+  } catch (err) {
+    const msg: WorkerErr = {
+      reqId,
+      ok: false,
+      error: (err as Error).message || String(err),
+    };
+    (self as unknown as Worker).postMessage(msg);
+  }
+};

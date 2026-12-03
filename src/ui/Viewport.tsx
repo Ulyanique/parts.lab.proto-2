@@ -24,7 +24,7 @@ const Toggle = ({ on, label, onClick }: { on: boolean; label: string; onClick: (
 export function Viewport({ part, busy, error, ms, onEngine }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const eng = useRef<Engine | null>(null);
-  const [opts, setOpts] = useState<ViewOptions>({ ao: true, wire: false, section: false, sectionOffset: 0, rotate: false });
+  const [opts, setOpts] = useState<ViewOptions>({ ao: true, wire: false, section: false, sectionOffset: 0, rotate: false, bbox: false });
   const [glError, setGlError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -42,6 +42,20 @@ export function Viewport({ part, busy, error, ms, onEngine }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { eng.current?.setOptions(opts); }, [opts]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const k = e.key.toLowerCase();
+      if (k === 'r') eng.current?.fit(true);
+      else if (k === 'w') setOpts((o) => ({ ...o, wire: !o.wire }));
+      else if (k === 'b') setOpts((o) => ({ ...o, bbox: !o.bbox }));
+      else if (k === 's') setOpts((o) => ({ ...o, section: !o.section }));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   useEffect(() => { eng.current?.setModel(part); eng.current?.setOptions(opts); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [part]);
 
   const set = (o: Partial<ViewOptions>) => setOpts((s) => ({ ...s, ...o }));
@@ -59,6 +73,7 @@ export function Viewport({ part, busy, error, ms, onEngine }: Props) {
       <div className="absolute bottom-4 left-5 flex items-center gap-1.5">
         <Toggle on={opts.ao} label="AO" onClick={() => set({ ao: !opts.ao })} />
         <Toggle on={opts.wire} label="Каркас" onClick={() => set({ wire: !opts.wire })} />
+        <Toggle on={opts.bbox} label="Габариты" onClick={() => set({ bbox: !opts.bbox })} />
         <Toggle on={opts.section} label="Разрез" onClick={() => set({ section: !opts.section })} />
         <Toggle on={opts.rotate} label="Вращение" onClick={() => set({ rotate: !opts.rotate })} />
         <Toggle on={false} label="Сброс вида" onClick={() => eng.current?.fit(true)} />
