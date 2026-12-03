@@ -44,6 +44,18 @@
           ["d / 2", 0]
         ]
       }
+    },
+    {
+      "name": "Резьба",
+      "material": "body",
+      "node": {
+        "op": "thread",
+        "d": "d",
+        "P": "P",
+        "z0": 0,
+        "z1": "m * 0.8",
+        "internal": true
+      }
     }
   ]
 }

@@ -54,7 +54,23 @@ const STRICT_CLOSED_IDS = new Set([
 ]);
 
 test('catalog: all parts build with positive volume and mass', () => {
+  const hasThreadNode = (node: unknown): boolean => {
+    if (!node || typeof node !== 'object') return false;
+    if (Array.isArray(node)) return node.some(hasThreadNode);
+    const o = node as Record<string, unknown>;
+    if (o.op === 'thread') return true;
+    return Object.values(o).some(hasThreadNode);
+  };
+
   for (const def of parts) {
+    assert.ok(def.standards.length > 0 && def.standards.every((s) => Boolean(s.code)), `${def.id}: must have standards`);
+    const firstRow = def.table ? Object.values(def.table)[0] : undefined;
+    if (firstRow && 'P' in firstRow) {
+      assert.ok(
+        def.components.some((c) => Boolean(c.ref) || hasThreadNode(c.node)),
+        `${def.id}: threaded part (has P in table) must contain a thread node`,
+      );
+    }
     const built = buildPart(def, {}, reg);
     assert.ok(built.meshes.length > 0, `${def.id}: must produce meshes`);
     assert.ok(built.volume > 0, `${def.id}: volume must be > 0`);
