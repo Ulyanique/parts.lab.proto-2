@@ -5,6 +5,7 @@
 import type { PartDef, NodeDef } from './types';
 import { isStandardPitch } from '../utils/threads';
 import { acrossCorners, flatsAcross } from '../utils/iso272';
+import { densityOf } from '../utils/densities';
 
 export interface Finding {
   level: 'error' | 'warning';
@@ -13,11 +14,26 @@ export interface Finding {
   message: string;
 }
 
+export interface MaterialDef {
+  name?: string;
+  density: number;
+  color?: string;
+  metalness?: number;
+  roughness?: number;
+}
+
 export interface AuditOptions {
   /** сегодняшняя дата (YYYY-MM-DD) для проверки `checked.date` */
   today?: string;
   /** допустимые разделы каталога */
   categories?: string[];
+  /** материалы каталога — для проверки ссылок и плотностей */
+  materials?: Record<string, MaterialDef>;
+  /**
+   * максимальное расхождение плотности из материалов каталога с нормативной
+   * плотностью справочника, кг/дм³
+   */
+  densityTolerance?: number;
 }
 
 const REL_TAGS = ['осн.', '=', '≈'];
@@ -91,6 +107,27 @@ function compareNumbers(part: string, row: string, cols: Record<string, number>)
 
   if (typeof P === 'number' && typeof d === 'number' && !isStandardPitch(d, P)) {
     out.push(err(part, 'thread-pitch', `${row}: шаг P=${P} не стандартный для d=${d} (ISO 261)`));
+  }
+  return out;
+}
+
+/** Плотности каталога материалов обязаны совпадать со справочными. Вызывается один раз на каталог. */
+export function auditMaterials(mats: Record<string, MaterialDef>, tol = 0.25): Finding[] {
+  const out: Finding[] = [];
+  for (const [key, m] of Object.entries(mats)) {
+    const part = `materials/${key}`;
+    if (typeof m.density !== 'number' || !(m.density > 0)) {
+      out.push(err(part, 'density', `материал «${key}»: плотность должна быть > 0`));
+      continue;
+    }
+    const ref = densityOf(key);
+    if (ref === undefined) {
+      out.push(warn(part, 'density-unknown', `материал «${key}»: нет справочной плотности — добавьте её в src/utils/densities.ts`));
+      continue;
+    }
+    if (Math.abs(ref - m.density) > tol) {
+      out.push(err(part, 'density', `материал «${key}»: плотность ${m.density} кг/дм³ расходится со справочной ${ref}`));
+    }
   }
   return out;
 }
@@ -207,6 +244,26 @@ export function auditPart(def: PartDef, opts: AuditOptions = {}): Finding[] {
     const head = expr.split(/[^A-Za-z0-9_.]/)[0];
     if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(head) && !names.has(head) && !['if', 'min', 'max', 'round'].includes(head)) {
       out.push(warn(part, 'designation-expr', `в designation неизвестное имя «${head}»`));
+    }
+  }
+
+  /* ── материалы и плотности ── */
+  const mats = opts.materials;
+  for (const [slot, m] of Object.entries(def.materials ?? {})) {
+    if (!m.options?.length) out.push(err(part, 'material-slot', `слот «${slot}» без вариантов материала`));
+    if (!m.options?.includes(m.default)) out.push(err(part, 'material-slot', `слот «${slot}»: default «${m.default}» отсутствует в options`));
+    for (const o of m.options ?? []) {
+      if (mats && !mats[o]) out.push(err(part, 'material-missing', `материал «${o}» (слот ${slot}) не объявлен в materials.json`));
+    }
+  }
+  for (const c of def.components) {
+    for (const ref of Object.values(c.materials ?? {})) {
+      const key = ref.startsWith('$') ? ref.slice(1) : ref;
+      if (ref.startsWith('$') && !def.materials?.[key]) {
+        out.push(err(part, 'material-ref', `компонент «${c.name}»: слот материала ${ref} не объявлен`));
+      } else if (!ref.startsWith('$') && mats && !mats[key]) {
+        out.push(err(part, 'material-missing', `компонент «${c.name}»: материал «${ref}» не объявлен в materials.json`));
+      }
     }
   }
 

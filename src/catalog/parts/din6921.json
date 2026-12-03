@@ -113,10 +113,10 @@
     "body": {
       "label": "Материал",
       "options": [
-        "steel",
-        "stainless"
+        "plain_steel",
+        "stainless_a2"
       ],
-      "default": "steel"
+      "default": "plain_steel"
     }
   },
   "components": [

@@ -6,9 +6,9 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { auditCatalog, type Finding } from '../src/core/audit';
+import { auditCatalog, auditMaterials, type Finding, type MaterialDef } from '../src/core/audit';
 import { parseStandardCode } from '../src/core/standard-code';
-import { CATEGORIES } from '../src/catalog';
+import { CATEGORIES, MATERIALS } from '../src/catalog';
 import type { PartDef } from '../src/core/types';
 
 const dir = path.resolve('src/catalog/parts');
@@ -18,7 +18,11 @@ const parts: PartDef[] = fs
   .sort()
   .map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
 
-const findings: Finding[] = auditCatalog(parts, { categories: CATEGORIES.map((c) => c.id) });
+const materials = MATERIALS as unknown as Record<string, MaterialDef>;
+const findings: Finding[] = [
+  ...auditCatalog(parts, { categories: CATEGORIES.map((c) => c.id), materials }),
+  ...auditMaterials(materials),
+];
 
 // формат ссылок на стандарты
 for (const def of parts) {
@@ -40,7 +44,7 @@ for (const f of sorted) {
 
 const withDate = parts.filter((p) => p.checked?.date).length;
 const verified = parts.filter((p) => p.checked && p.checked.source && p.checked.date === new Date().toISOString().slice(0, 10)).length;
-console.log(`\nдеталей: ${parts.length} · сверено с стандартом (checked): ${withDate} · ошибок: ${errors.length} · предупреждений: ${warnings.length}`);
+console.log(`\nдеталей: ${parts.length} · материалов: ${Object.keys(materials).length} · сверено с стандартом (checked): ${withDate} · ошибок: ${errors.length} · предупреждений: ${warnings.length}`);
 console.log(`проверено сегодня (${new Date().toISOString().slice(0, 10)}): ${verified} из ${parts.length}`);
 
 if (errors.length) process.exitCode = 1;

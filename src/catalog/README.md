@@ -37,3 +37,4 @@
 
 Деталь без блока `checked` не проходит `npm run audit` и тест `catalog: passes the standard-compliance audit`.
 Шаг резьбы обязан быть стандартным для диаметра (ISO 261); расчётные диаметры резьбы — ISO 724 (`src/utils/threads.ts`).
+Плотности материалов задаются один раз в `src/utils/densities.ts` (справочные значения по ISO 683-17, EN 10088-1, EN 573-3, ISO 1874) и повторяются в `materials.json`; `npm run audit` падает при расхождении и при ссылке на материал, которого нет в каталоге.

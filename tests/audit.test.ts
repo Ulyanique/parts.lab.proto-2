@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { auditCatalog, auditPart, type Finding } from '../src/core/audit';
+import { auditCatalog, auditMaterials, auditPart, type Finding } from '../src/core/audit';
 import { acrossCorners, flatsAcross } from '../src/utils/iso272';
+import { densityOf, REFERENCE_DENSITY } from '../src/utils/densities';
+import { MATERIALS } from '../src/catalog';
 import { CATEGORIES } from '../src/catalog';
 import type { PartDef } from '../src/core/types';
 
@@ -129,6 +131,26 @@ test('iso272: reference values', () => {
   assert.equal(flatsAcross(5), 8);
   assert.equal(flatsAcross(7.5), undefined);
   assert.ok(acrossCorners(13) > 14.38 - 0.01 && acrossCorners(13) < 15.1);
+});
+
+test('audit: material slots must reference declared materials', () => {
+  const mats = { plain_steel: { density: 7.85 } };
+  const def = base();
+  def.materials = { body: { label: 'Материал', options: ['plain_steel', 'no_such'], default: 'plain_steel' } };
+  def.components = [{ name: 'Тело', material: '$body', node: { op: 'thread', d: 8, P: 1.25, z0: 0, z1: 10 } }];
+  const found = codes(auditPart(def, { materials: mats }));
+  assert.ok(found.includes('material-missing'), 'неизвестный материал слота должен ловиться');
+  const broken = { ...def, materials: { body: { label: 'М', options: ['plain_steel'], default: 'no_such' } } };
+  assert.ok(codes(auditPart(broken, { materials: mats })).includes('material-slot'), 'default вне options');
+});
+
+test('audit: catalog material densities match the reference table', () => {
+  const findings = auditMaterials(MATERIALS as never);
+  assert.deepEqual(findings.filter((f) => f.level === 'error'), []);
+  const bad = auditMaterials({ plain_steel: { density: 9.5 } });
+  assert.ok(bad.some((f) => f.code === 'density'), 'завышенная плотность стали должна ловиться');
+  assert.ok(densityOf('plain_steel') === 7.85);
+  assert.ok(Object.keys(REFERENCE_DENSITY).length >= Object.keys(MATERIALS).length);
 });
 
 test('audit: catalog reports unknown references', () => {

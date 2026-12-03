@@ -85,11 +85,11 @@
     "body": {
       "label": "Материал",
       "options": [
-        "steel",
-        "stainless",
+        "plain_steel",
+        "stainless_a2",
         "brass"
       ],
-      "default": "steel"
+      "default": "plain_steel"
     }
   },
   "components": [
