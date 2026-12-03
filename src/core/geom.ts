@@ -411,17 +411,27 @@ export function thread(o: ThreadOpts): THREE.BufferGeometry {
     }
   }
 
-  // торцевые заглушки наружной резьбы — по фактическому контуру обрезки
+  // торцевые заглушки наружной резьбы — по фактическому контуру обрезки.
+  // Контур звездчатый относительно оси (профиль резьбы лежит между
+  // rMin и rMaj), поэтому веер из центра корректен. Порядок точек — по
+  // возрастанию полярного угла, с dedup на стыке ±π: без замыкающего
+  // dedup остаётся дублирующая вершина и разрыв обхода.
   if (!internal && o.caps !== false) {
     const cap = (pts: [number, number][], z: number, sgn: 1 | -1) => {
-      if (pts.length < 3) return;
-      const arr = pts.map((p) => ({ x: p[0], y: p[1], a: Math.atan2(p[1], p[0]) })).sort((u, v) => u.a - v.a);
-      const uniq = arr.filter((p, i) => i === 0 || Math.hypot(p.x - arr[i - 1].x, p.y - arr[i - 1].y) > 1e-6);
+      const arr = pts.map((q) => ({ x: q[0], y: q[1], a: ((Math.atan2(q[1], q[0]) % TAU) + TAU) % TAU }));
+      arr.sort((u, v) => u.a - v.a);
+      const uniq: [number, number][] = [];
+      for (const q of arr) {
+        if (uniq.length === 0 || Math.hypot(q.x - uniq.at(-1)![0], q.y - uniq.at(-1)![1]) > 1e-6) uniq.push([q.x, q.y]);
+      }
+      if (uniq.length > 1 && Math.hypot(uniq[0][0] - uniq.at(-1)![0], uniq[0][1] - uniq.at(-1)![1]) < 1e-6) uniq.pop();
+      if (uniq.length < 3) return;
+      const ids = uniq.map((q) => gb.v(q[0], q[1], z, 0, 0, sgn));
       const ctr = gb.v(0, 0, z, 0, 0, sgn);
-      const ids = uniq.map((p) => gb.v(p.x, p.y, z, 0, 0, sgn));
       for (let i = 0; i < ids.length; i++) {
         const a = ids[i], b = ids[(i + 1) % ids.length];
-        if (sgn === 1) gb.tri(ctr, a, b); else gb.tri(ctr, b, a);
+        if (sgn === 1) gb.tri(ctr, a, b);
+        else gb.tri(ctr, b, a);
       }
     };
     cap(bnd0, z0, -1);

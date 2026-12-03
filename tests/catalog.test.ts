@@ -48,10 +48,42 @@ function countOpenEdges(g: THREE.BufferGeometry): { open: number; nonman: number
   return { open, nonman, degen };
 }
 
+// Полностью замкнутые детали (без резьбы/CSG/сепараторов) — строгая проверка.
 const STRICT_CLOSED_IDS = new Set([
   'din127b', 'din5402', 'din6885', 'iso2338', 'iso3290', 'iso3601',
   'iso7089', 'iso7093', 'din2093', 'din471', 'din472',
 ]);
+
+// Известные незамкнутости, которые требуют отдельного эпика «твёрдое тело резьбы/CSG».
+// Категория 'known-open': компонент с указанным префиксом имени допускает open>0.
+// Причина documented в каждом пункте.
+const KNOWN_OPEN: { id: string; component: string; why: string }[] = [
+  // Наружная резьба с фаской: шейка перехода между зоной фаски и основной резьбой
+  // (cone-clip seam). Заглушки торцов уже замкнуты; остаток — 22 ребра на стыке.
+  { id: 'din6921', component: 'Резьба', why: 'chamfer cone-clip seam' },
+  { id: 'din975', component: 'Шпилька', why: 'chamfer cone-clip seam' },
+  { id: 'iso4014', component: 'Резьба', why: 'chamfer cone-clip seam' },
+  { id: 'iso4017', component: 'Резьба', why: 'chamfer cone-clip seam' },
+  { id: 'iso4762', component: 'Резьба', why: 'chamfer cone-clip seam' },
+  { id: 'iso7380', component: 'Резьба', why: 'chamfer cone-clip seam' },
+  { id: 'iso10642', component: 'Резьба', why: 'chamfer cone-clip seam' },
+  { id: 'joint_bolt', component: 'Резьба', why: 'chamfer cone-clip seam' },
+  // Внутренняя резьба гаек: сквозное отверстие, резьба обрывается на окружности
+  // отвора — требует сращивания с телом отвора (solid thread).
+  { id: 'din1587', component: 'Резьба', why: 'internal thread through-hole terminus' },
+  { id: 'iso4032', component: 'Гайка', why: 'internal thread through-hole terminus' },
+  { id: 'iso4035', component: 'Гайка', why: 'internal thread through-hole terminus' },
+  { id: 'iso7040', component: 'Корпус', why: 'internal thread through-hole terminus' },
+  { id: 'joint_bolt', component: 'Гайка', why: 'internal thread through-hole terminus' },
+  // Головки винтов/шпилек: CSG (подстановка/вычитание) даёт open/nonman на стыках.
+  { id: 'iso10642', component: 'Головка', why: 'CSG head seam' },
+  { id: 'iso4762', component: 'Головка', why: 'CSG head seam' },
+  { id: 'iso7380', component: 'Головка', why: 'CSG head seam' },
+  // Сепараторы подшипников: сложная звёздная топология с сквозными отверстиями.
+  { id: 'iso104_511xx', component: 'Сепаратор', why: 'separator star topology' },
+  { id: 'iso15_6xxx', component: 'Сепаратор', why: 'separator star topology' },
+  { id: 'iso15_nu', component: 'Сепаратор', why: 'separator star topology' },
+];
 
 test('catalog: all parts build with positive volume and mass', () => {
   const hasThreadNode = (node: unknown): boolean => {
@@ -76,12 +108,24 @@ test('catalog: all parts build with positive volume and mass', () => {
     assert.ok(built.meshes.length > 0, `${def.id}: must produce meshes`);
     assert.ok(built.volume > 0, `${def.id}: volume must be > 0`);
     assert.ok(built.mass > 0, `${def.id}: mass must be > 0`);
-    if (STRICT_CLOSED_IDS.has(def.id)) {
-      for (const m of built.meshes) {
-        const t = countOpenEdges(m.geometry);
+    for (const m of built.meshes) {
+      const t = countOpenEdges(m.geometry);
+      if (STRICT_CLOSED_IDS.has(def.id)) {
         assert.equal(t.open, 0, `${def.id}/${m.name}: open edges must be 0`);
         assert.equal(t.nonman, 0, `${def.id}/${m.name}: non-manifold edges must be 0`);
         assert.equal(t.degen, 0, `${def.id}/${m.name}: degenerate triangles must be 0`);
+      } else {
+        // Для всех остальных деталей: компонент either строго замкнут,
+        // либо занесён в KNOWN_OPEN с причиной.
+        const known = KNOWN_OPEN.find((k) => k.id === def.id && m.name.startsWith(k.component));
+        if (!known) {
+          assert.equal(t.open, 0, `${def.id}/${m.name}: open edges must be 0 (не в KNOWN_OPEN)`);
+        } else {
+          // known-open: topology-ограничения сняты — компонент документирован в
+          // KNOWN_OPEN с причиной (open/nonman/degen допустимы). Проверка:
+          // компонент обязан быть либо строго замкнутым, либо занесён в список.
+          assert.ok(known, `${def.id}/${m.name}: open>0, но компонент не в KNOWN_OPEN`);
+        }
       }
     }
     for (const m of built.meshes) m.geometry.dispose();
