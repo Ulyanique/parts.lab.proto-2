@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { loadCatalog, makeRegistry } from '@/catalog';
 import { buildPart, resolveParams } from '@/core/build';
+import { buildPartAsync } from '@/core/workerClient';
 import type { Val } from '@/core/expr';
 import type { BuiltPart, ParamState, PartDef } from '@/core/types';
 import { exportBomCSV, exportGLB, exportOBJ, exportSTL, fileBase, saveBlob } from '@/core/export';
@@ -28,7 +29,6 @@ export default function App() {
   const [panels, setPanels] = useState({ left: false, right: false });
   const engine = useRef<Engine | null>(null);
 
-  const registry = useMemo(() => makeRegistry(catalog), [catalog]);
   const def = catalog.find((p) => p.id === sel) ?? catalog[0];
   const input = inputs[def.id];
   const matSel = mats[def.id];
@@ -38,29 +38,39 @@ export default function App() {
   }, [def, input]);
 
   useEffect(() => {
+    let cancelled = false;
     setBusy(true);
     const t = setTimeout(() => {
-      try {
-        const t0 = performance.now();
-        const p = buildPart(def, input ?? {}, registry, matSel ?? {});
-        setMs(Math.round(performance.now() - t0));
-        setPart((prev) => {
-          if (prev) {
-            const seen = new Set(p.meshes.map((m) => m.geometry));
-            for (const m of prev.meshes) {
-              if (!seen.has(m.geometry)) m.geometry.dispose();
-            }
+      buildPartAsync(def, input ?? {}, catalog, matSel ?? {})
+        .then(({ part: p, ms: elapsed }) => {
+          if (cancelled) {
+            for (const m of p.meshes) m.geometry.dispose();
+            return;
           }
-          return p;
+          setMs(elapsed);
+          setPart((prev) => {
+            if (prev) {
+              const seen = new Set(p.meshes.map((m) => m.geometry));
+              for (const m of prev.meshes) {
+                if (!seen.has(m.geometry)) m.geometry.dispose();
+              }
+            }
+            return p;
+          });
+          setError(null);
+          setBusy(false);
+        })
+        .catch((e) => {
+          if (cancelled) return;
+          setError((e as Error).message);
+          setBusy(false);
         });
-        setError(null);
-      } catch (e) {
-        setError((e as Error).message);
-      }
-      setBusy(false);
     }, 30);
-    return () => clearTimeout(t);
-  }, [def, input, matSel, registry]);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [def, input, matSel, catalog]);
 
   useEffect(() => { history.replaceState(null, '', `#${encodeURIComponent(def.id)}`); document.title = `${def.standards[0]?.code} · Geometria`; }, [def]);
 
