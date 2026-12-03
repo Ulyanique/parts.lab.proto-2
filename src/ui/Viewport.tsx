@@ -24,7 +24,7 @@ const Toggle = ({ on, label, onClick }: { on: boolean; label: string; onClick: (
 export function Viewport({ part, busy, error, ms, onEngine }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const eng = useRef<Engine | null>(null);
-  const [opts, setOpts] = useState<ViewOptions>({ ao: true, wire: false, section: false, sectionOffset: 0, rotate: false });
+  const [opts, setOpts] = useState<ViewOptions>({ ao: true, wire: false, section: false, sectionOffset: 0, rotate: false, bbox: false });
   const [glError, setGlError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -59,6 +59,7 @@ export function Viewport({ part, busy, error, ms, onEngine }: Props) {
       <div className="absolute bottom-4 left-5 flex items-center gap-1.5">
         <Toggle on={opts.ao} label="AO" onClick={() => set({ ao: !opts.ao })} />
         <Toggle on={opts.wire} label="Каркас" onClick={() => set({ wire: !opts.wire })} />
+        <Toggle on={opts.bbox} label="Габариты" onClick={() => set({ bbox: !opts.bbox })} />
         <Toggle on={opts.section} label="Разрез" onClick={() => set({ section: !opts.section })} />
         <Toggle on={opts.rotate} label="Вращение" onClick={() => set({ rotate: !opts.rotate })} />
         <Toggle on={false} label="Сброс вида" onClick={() => eng.current?.fit(true)} />

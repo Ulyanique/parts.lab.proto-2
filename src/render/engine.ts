@@ -9,7 +9,7 @@ import { euler } from '@/core/geom';
 import { MATERIALS } from '@/catalog';
 import { allMaterials, getMaterial, makeStudioEnvironment } from './materials';
 
-export interface ViewOptions { ao: boolean; wire: boolean; section: boolean; sectionOffset: number; rotate: boolean }
+export interface ViewOptions { ao: boolean; wire: boolean; section: boolean; sectionOffset: number; rotate: boolean; bbox: boolean }
 
 export class Engine {
   renderer: THREE.WebGLRenderer;
@@ -23,11 +23,13 @@ export class Engine {
   root = new THREE.Group(); // CAD (Z вверх) → мир (Y вверх)
   pose = new THREE.Group();
   holder = new THREE.Group();
+  bboxHelper: THREE.Box3Helper | null = null;
+  private showBbox = false;
   dirty = true;
   raf = 0;
   radius = 50;
   center = new THREE.Vector3();
-  opts: ViewOptions = { ao: true, wire: false, section: false, sectionOffset: 0, rotate: false };
+  opts: ViewOptions = { ao: true, wire: false, section: false, sectionOffset: 0, rotate: false, bbox: false };
   plane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
   extra: THREE.Mesh[] = [];
   ro: ResizeObserver;
@@ -159,6 +161,17 @@ export class Engine {
     this.holder.position.set(-c.x, -box.min.y, -c.z);
     this.holder.updateMatrixWorld(true);
     const box2 = new THREE.Box3().setFromObject(this.holder);
+    if (this.bboxHelper) {
+      this.scene.remove(this.bboxHelper);
+      this.bboxHelper.geometry.dispose();
+      (this.bboxHelper.material as THREE.Material).dispose();
+      this.bboxHelper = null;
+    }
+    if (!box2.isEmpty()) {
+      this.bboxHelper = new THREE.Box3Helper(box2, 0x2563eb);
+      this.bboxHelper.visible = this.showBbox;
+      this.scene.add(this.bboxHelper);
+    }
     const sphere = box2.getBoundingSphere(new THREE.Sphere());
     this.radius = Math.max(sphere.radius, 1);
     this.center.copy(sphere.center);
@@ -206,6 +219,10 @@ export class Engine {
   }
 
   setOptions(o: Partial<ViewOptions>) {
+    if (o.bbox !== undefined) {
+      this.showBbox = o.bbox;
+      if (this.bboxHelper) this.bboxHelper.visible = o.bbox;
+    }
     this.opts = { ...this.opts, ...o };
     this.applyWire();
     this.applySection();
