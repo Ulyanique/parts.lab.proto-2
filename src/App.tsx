@@ -98,6 +98,19 @@ export default function App() {
     setPresets(deletePreset(def.id, name));
   }, [def.id]);
 
+  const onResetParams = useCallback(() => {
+    setInputs((s) => {
+      const next = { ...s };
+      delete next[def.id];
+      return next;
+    });
+    setMats((s) => {
+      const next = { ...s };
+      delete next[def.id];
+      return next;
+    });
+  }, [def.id]);
+
   const onApplyJson = useCallback((text: string): string | null => {
     try {
       const parsed = JSON.parse(text);
@@ -167,6 +180,8 @@ export default function App() {
           onSavePreset={onSavePreset}
           onLoadPreset={onLoadPreset}
           onDeletePreset={onDeletePreset}
+          hasCustomParams={Object.keys(input ?? {}).length > 0 || Object.keys(matSel ?? {}).length > 0}
+          onResetParams={onResetParams}
         />
       </div>
     </div>

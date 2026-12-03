@@ -22,6 +22,8 @@ interface Props {
   onSavePreset: (name: string) => void;
   onLoadPreset: (p: PartPreset) => void;
   onDeletePreset: (name: string) => void;
+  hasCustomParams: boolean;
+  onResetParams: () => void;
 }
 
 const num = (v: number, d = 3) => {
@@ -63,7 +65,7 @@ function Bom({ item, depth = 0 }: { item: BomItem; depth?: number }) {
   );
 }
 
-export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson, onReset, onExport, exporting, presets, onSavePreset, onLoadPreset, onDeletePreset }: Props) {
+export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson, onReset, onExport, exporting, presets, onSavePreset, onLoadPreset, onDeletePreset, hasCustomParams, onResetParams }: Props) {
   const [tab, setTab] = useState<Tab>('params');
   const [draft, setDraft] = useState('');
   const [presetName, setPresetName] = useState('');
@@ -99,14 +101,26 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
         {tab === 'params' && (
           <div className="space-y-4 px-4 py-4">
             <div className="border-b border-neutral-200 pb-3">
-              <button
-                type="button"
-                onClick={() => setPresetsOpen((v) => !v)}
-                className="flex w-full items-center justify-between font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-500 hover:text-neutral-900"
-              >
-                <span>Пресеты{presets.length > 0 ? ` (${presets.length})` : ''}</span>
-                <span>{presetsOpen ? '▾' : '▸'}</span>
-              </button>
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPresetsOpen((v) => !v)}
+                  className="flex flex-1 items-center justify-between font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-500 hover:text-neutral-900"
+                >
+                  <span>Пресеты{presets.length > 0 ? ` (${presets.length})` : ''}</span>
+                  <span>{presetsOpen ? '▾' : '▸'}</span>
+                </button>
+                {hasCustomParams && (
+                  <button
+                    type="button"
+                    onClick={onResetParams}
+                    className="font-mono text-[10px] uppercase tracking-[0.1em] text-neutral-500 underline-offset-2 hover:text-neutral-900 hover:underline"
+                    title="Сбросить параметры и материалы"
+                  >
+                    Сброс
+                  </button>
+                )}
+              </div>
               {presetsOpen && (
                 <div className="mt-2">
                   <div className="flex gap-1.5">
