@@ -1,0 +1,115 @@
+{
+ "id": "din5402",
+ "category": "rolling",
+ "name": "Ролик цилиндрический для подшипников",
+ "sub": "Элемент качения · самостоятельная деталь",
+ "standards": [
+  {
+   "code": "DIN 5402-1",
+   "rel": "осн."
+  },
+  {
+   "code": "ISO 15",
+   "rel": "≈",
+   "note": "размеры роликов подшипников серий NU, N, NJ"
+  }
+ ],
+ "designation": "Ролик {Dw}×{Lw}",
+ "params": [
+  {
+   "id": "Dw",
+   "label": "Диаметр Dw, мм",
+   "type": "number",
+   "default": 8,
+   "min": 2,
+   "max": 40,
+   "step": 0.1
+  },
+  {
+   "id": "Lw",
+   "label": "Длина Lw, мм",
+   "type": "number",
+   "default": 8,
+   "min": 2,
+   "max": 60,
+   "step": 0.1
+  }
+ ],
+ "vars": {
+  "rc": "0.09*Dw"
+ },
+ "dims": [
+  {
+   "id": "Dw",
+   "label": "Dw — диаметр"
+  },
+  {
+   "id": "Lw",
+   "label": "Lw — длина"
+  }
+ ],
+ "materials": {
+  "body": {
+   "label": "Материал",
+   "options": [
+    "bearing_steel",
+    "stainless_440c"
+   ],
+   "default": "bearing_steel"
+  }
+ },
+ "components": [
+  {
+   "name": "Ролик",
+   "material": "$body",
+   "node": {
+    "op": "revolve",
+    "profile": [
+     [
+      0,
+      "-Lw/2"
+     ],
+     [
+      "Dw/2-rc",
+      "-Lw/2"
+     ],
+     {
+      "arc": [
+       "Dw/2-rc",
+       "-Lw/2+rc",
+       "rc",
+       -90,
+       0
+      ],
+      "n": 6
+     },
+     [
+      "Dw/2",
+      "Lw/2-rc"
+     ],
+     {
+      "arc": [
+       "Dw/2-rc",
+       "Lw/2-rc",
+       "rc",
+       0,
+       90
+      ],
+      "n": 6
+     },
+     [
+      0,
+      "Lw/2"
+     ]
+    ]
+   }
+  }
+ ],
+ "display": {
+  "rot": [
+   0,
+   -90,
+   0
+  ]
+ }
+}

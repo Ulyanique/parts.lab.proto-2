@@ -1,0 +1,134 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { loadCatalog, makeRegistry } from '@/catalog';
+import { buildPart, resolveParams } from '@/core/build';
+import type { Val } from '@/core/expr';
+import type { BuiltPart, ParamState, PartDef } from '@/core/types';
+import { exportGLB, exportOBJ, exportSTL, fileBase, saveBlob } from '@/core/export';
+import type { Engine } from '@/render/engine';
+import { Sidebar } from '@/ui/Sidebar';
+import { Viewport } from '@/ui/Viewport';
+import { Inspector } from '@/ui/Inspector';
+
+const INITIAL = loadCatalog();
+
+export default function App() {
+  const [catalog, setCatalog] = useState<PartDef[]>(INITIAL);
+  const [sel, setSel] = useState<string>(() => {
+    const h = decodeURIComponent(location.hash.slice(1));
+    return INITIAL.some((p) => p.id === h) ? h : 'iso4014';
+  });
+  const [inputs, setInputs] = useState<Record<string, Record<string, Val>>>({});
+  const [mats, setMats] = useState<Record<string, Record<string, string>>>({});
+  const [query, setQuery] = useState('');
+  const [part, setPart] = useState<BuiltPart | null>(null);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [ms, setMs] = useState(0);
+  const [exporting, setExporting] = useState<string | null>(null);
+  const [panels, setPanels] = useState({ left: false, right: false });
+  const engine = useRef<Engine | null>(null);
+
+  const registry = useMemo(() => makeRegistry(catalog), [catalog]);
+  const def = catalog.find((p) => p.id === sel) ?? catalog[0];
+  const input = inputs[def.id];
+  const matSel = mats[def.id];
+
+  const states: ParamState[] = useMemo(() => {
+    try { return resolveParams(def, input ?? {}).states; } catch { return []; }
+  }, [def, input]);
+
+  useEffect(() => {
+    setBusy(true);
+    const t = setTimeout(() => {
+      try {
+        const t0 = performance.now();
+        const p = buildPart(def, input ?? {}, registry, matSel ?? {});
+        setMs(Math.round(performance.now() - t0));
+        setPart(p);
+        setError(null);
+      } catch (e) {
+        setError((e as Error).message);
+      }
+      setBusy(false);
+    }, 30);
+    return () => clearTimeout(t);
+  }, [def, input, matSel, registry]);
+
+  useEffect(() => { history.replaceState(null, '', `#${encodeURIComponent(def.id)}`); document.title = `${def.standards[0]?.code} · Geometria`; }, [def]);
+
+  const onParam = useCallback((id: string, v: Val) => {
+    setInputs((s) => ({ ...s, [def.id]: { ...(s[def.id] ?? {}), [id]: v } }));
+  }, [def.id]);
+  const onMat = useCallback((slot: string, v: string) => {
+    setMats((s) => ({ ...s, [def.id]: { ...(s[def.id] ?? {}), [slot]: v } }));
+  }, [def.id]);
+
+  const onApplyJson = useCallback((text: string): string | null => {
+    try {
+      const parsed = JSON.parse(text);
+      const list: PartDef[] = Array.isArray(parsed) ? parsed : [parsed];
+      for (const p of list) {
+        if (!p.id || !p.name || !Array.isArray(p.components) || !Array.isArray(p.standards)) throw new Error('Нужны поля id, name, standards[], components[]');
+      }
+      const next = [...catalog];
+      for (const p of list) {
+        buildPart(p, {}, makeRegistry([...next.filter((x) => x.id !== p.id), p])); // проверка сборки
+        const i = next.findIndex((x) => x.id === p.id);
+        if (i >= 0) next[i] = p; else next.push(p);
+      }
+      setCatalog(next);
+      setSel(list[0].id);
+      return null;
+    } catch (e) {
+      return (e as Error).message;
+    }
+  }, [catalog]);
+
+  const onReset = useCallback(() => {
+    const orig = INITIAL.find((p) => p.id === def.id);
+    setCatalog((c) => (orig ? c.map((p) => (p.id === def.id ? orig : p)) : c.filter((p) => p.id !== def.id)));
+    if (!orig) setSel(INITIAL[0].id);
+  }, [def.id]);
+
+  const onExport = useCallback(async (kind: 'stl' | 'obj' | 'glb' | 'png' | 'json') => {
+    if (!part) return;
+    setExporting(kind);
+    try {
+      const base = fileBase(part);
+      if (kind === 'stl') saveBlob(exportSTL(part), `${base}.stl`);
+      else if (kind === 'obj') {
+        const { obj, mtl } = exportOBJ(part, `${base}.mtl`);
+        saveBlob(obj, `${base}.obj`);
+        setTimeout(() => saveBlob(mtl, `${base}.mtl`), 500);
+      } else if (kind === 'glb') saveBlob(await exportGLB(part), `${base}.glb`);
+      else if (kind === 'png') {
+        const b = await engine.current?.snapshot();
+        if (b) saveBlob(b, `${base}.png`);
+      } else saveBlob(new Blob([JSON.stringify(def, null, 2)], { type: 'application/json' }), `${def.id}.json`);
+    } finally {
+      setTimeout(() => setExporting(null), 300);
+    }
+  }, [part, def]);
+
+  return (
+    <div className="relative grid h-full w-full grid-cols-[256px_minmax(0,1fr)_320px] bg-white text-neutral-900 max-xl:grid-cols-[220px_minmax(0,1fr)_288px] max-lg:grid-cols-1">
+      <div className={`max-lg:absolute max-lg:inset-y-0 max-lg:left-0 max-lg:z-30 max-lg:w-[280px] max-lg:shadow-xl ${panels.left ? '' : 'max-lg:hidden'} min-h-0`}>
+        <Sidebar catalog={catalog} sel={def.id} onSel={(id) => { setSel(id); setPanels({ left: false, right: false }); }} query={query} onQuery={setQuery} />
+      </div>
+      <main className="relative min-h-0 min-w-0">
+        <Viewport part={part} busy={busy} error={error} ms={ms} onEngine={(e) => (engine.current = e)} />
+        <div className="absolute right-3 top-3 z-20 hidden gap-1.5 max-lg:flex">
+          <button className="h-7 border border-neutral-900 bg-white px-2 font-mono text-[10px] uppercase" onClick={() => setPanels((p) => ({ left: !p.left, right: false }))}>Каталог</button>
+          <button className="h-7 border border-neutral-900 bg-white px-2 font-mono text-[10px] uppercase" onClick={() => setPanels((p) => ({ right: !p.right, left: false }))}>Деталь</button>
+        </div>
+      </main>
+      <div className={`max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-30 max-lg:w-[320px] max-lg:shadow-xl ${panels.right ? '' : 'max-lg:hidden'} min-h-0`}>
+        <Inspector
+          def={def} states={states} part={part} mats={matSel ?? {}}
+          onParam={onParam} onMat={onMat} onApplyJson={onApplyJson} onReset={onReset}
+          onExport={onExport} exporting={exporting}
+        />
+      </div>
+    </div>
+  );
+}
