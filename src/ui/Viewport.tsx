@@ -14,7 +14,9 @@ const Toggle = ({ on, label, onClick }: { on: boolean; label: string; onClick: (
   <button
     onClick={onClick}
     className={`h-6 border px-2 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors ${
-      on ? 'border-neutral-900 bg-neutral-900 text-white' : 'border-neutral-300 bg-white/80 text-neutral-700 hover:border-neutral-900'
+      on
+        ? 'border-neutral-900 bg-neutral-900 text-white'
+        : 'border-neutral-300 bg-white/80 text-neutral-700 hover:border-neutral-900'
     }`}
   >
     {label}
@@ -24,7 +26,14 @@ const Toggle = ({ on, label, onClick }: { on: boolean; label: string; onClick: (
 export function Viewport({ part, busy, error, ms, onEngine }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const eng = useRef<Engine | null>(null);
-  const [opts, setOpts] = useState<ViewOptions>({ ao: true, wire: false, section: false, sectionOffset: 0, rotate: false, bbox: false });
+  const [opts, setOpts] = useState<ViewOptions>({
+    ao: true,
+    wire: false,
+    section: false,
+    sectionOffset: 0,
+    rotate: false,
+    bbox: false,
+  });
   const [glError, setGlError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -41,7 +50,9 @@ export function Viewport({ part, busy, error, ms, onEngine }: Props) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => { eng.current?.setOptions(opts); }, [opts]);
+  useEffect(() => {
+    eng.current?.setOptions(opts);
+  }, [opts]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -56,7 +67,10 @@ export function Viewport({ part, busy, error, ms, onEngine }: Props) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-  useEffect(() => { eng.current?.setModel(part); eng.current?.setOptions(opts); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [part]);
+  useEffect(() => {
+    eng.current?.setModel(part);
+    eng.current?.setOptions(opts);
+  }, [part, opts]);
 
   const set = (o: Partial<ViewOptions>) => setOpts((s) => ({ ...s, ...o }));
 
@@ -79,9 +93,14 @@ export function Viewport({ part, busy, error, ms, onEngine }: Props) {
         <Toggle on={false} label="Сброс вида" onClick={() => eng.current?.fit(true)} />
         {opts.section && (
           <input
-            type="range" min={-1} max={1} step={0.01} value={opts.sectionOffset}
+            type="range"
+            min={-1}
+            max={1}
+            step={0.01}
+            value={opts.sectionOffset}
             onChange={(e) => set({ sectionOffset: parseFloat(e.target.value) })}
-            className="ml-2 w-28" title="Положение секущей плоскости"
+            className="ml-2 w-28"
+            title="Положение секущей плоскости"
           />
         )}
       </div>
