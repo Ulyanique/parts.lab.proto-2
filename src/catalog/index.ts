@@ -1,5 +1,6 @@
 import type { PartDef, Registry } from '@/core/types';
 import materialsJson from './materials.json';
+import { validateCatalog } from './validate';
 
 /** Каталог: каждый JSON из parts/ — отдельная деталь или сборка. */
 let modules: Record<string, PartDef> = {};
@@ -33,6 +34,16 @@ const ORDER = ['iso4014', 'iso4017', 'iso4762', 'iso4032', 'iso4035', 'iso7040',
 
 export function loadCatalog(): PartDef[] {
   const list = Object.values(modules);
+  // Проверка структуры каталога по JSON Schema — ловит ошибки JSON до
+  // генерации геометрии (касты TS не видят структурные ошибки данных).
+  const { issues, duplicateIds } = validateCatalog(list);
+  if (issues.length > 0 || duplicateIds.length > 0) {
+    const lines = [
+      ...duplicateIds.map((id) => `  × дублирующий id «${id}»`),
+      ...issues.flatMap((x) => x.issues.map((i) => `  × ${x.part}${i.path}: ${i.message}`)),
+    ];
+    throw new Error(`Каталог не валиден по JSON Schema:\n${lines.join('\n')}`);
+  }
   // внутри раздела — по основному стандарту (ISO → DIN → ГОСТ), затем по id;
   // исключение — деталь, вынесенная вперёд списком ORDER
   const rank = (p: PartDef) => {

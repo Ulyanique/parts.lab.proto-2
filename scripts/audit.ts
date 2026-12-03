@@ -9,6 +9,7 @@ import path from 'path';
 import { auditCatalog, auditMaterials, type Finding, type MaterialDef } from '../src/core/audit';
 import { parseStandardCode } from '../src/core/standard-code';
 import { CATEGORIES, MATERIALS } from '../src/catalog';
+import { validateCatalog } from '../src/catalog/validate';
 import type { PartDef } from '../src/core/types';
 
 const dir = path.resolve('src/catalog/parts');
@@ -18,8 +19,28 @@ const parts: PartDef[] = fs
   .sort()
   .map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
 
+// 1) JSON Schema: структурная валидность каталога до семантического аудита
+const { issues, duplicateIds } = validateCatalog(parts);
+const schemaFindings: Finding[] = [
+  ...duplicateIds.map((id) => ({
+    level: 'error' as const,
+    code: 'schema-duplicate-id',
+    part: id,
+    message: `id «${id}» встречается более одного раза`,
+  })),
+  ...issues.flatMap((x) =>
+    x.issues.map((i) => ({
+      level: 'error' as const,
+      code: 'schema-invalid',
+      part: x.part,
+      message: `${i.path}: ${i.message}`,
+    })),
+  ),
+];
 const materials = MATERIALS as unknown as Record<string, MaterialDef>;
+
 const findings: Finding[] = [
+  ...schemaFindings,
   ...auditCatalog(parts, { categories: CATEGORIES.map((c) => c.id), materials }),
   ...auditMaterials(materials),
 ];

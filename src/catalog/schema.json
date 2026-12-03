@@ -1,0 +1,303 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parts.lab/schemas/part-def.json",
+  "title": "PartDef — декларационное определение детали каталога",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "category", "name", "standards", "components"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$",
+      "description": "Идентификатор детали, уникальный в каталоге, строка lowercase/underscore"
+    },
+    "category": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Раздел каталога (fasteners, bearings, keys, …)"
+    },
+    "name": { "type": "string", "minLength": 1 },
+    "sub": { "type": "string" },
+    "standards": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code"],
+        "properties": {
+          "code": { "type": "string", "minLength": 1 },
+          "rel": {
+            "type": "string",
+            "enum": ["осн.", "=", "≈"],
+            "description": "отношение к основному стандарту каталога"
+          },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "checked": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["date", "source"],
+      "properties": {
+        "date": {
+          "type": "string",
+          "format": "date",
+          "description": "Дата сверки размеров с изданием стандарта, YYYY-MM-DD"
+        },
+        "source": { "type": "string", "minLength": 1 },
+        "manual": { "type": "string" },
+        "ignore": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "designation": { "type": "string" },
+    "params": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "type"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "label": { "type": "string", "minLength": 1 },
+          "type": {
+            "type": "string",
+            "enum": ["select", "number", "series", "variant"]
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["v"],
+                  "properties": {
+                    "v": { "oneOf": [{ "type": "string" }, { "type": "number" }] },
+                    "label": { "type": "string" }
+                  }
+                }
+              ]
+            }
+          },
+          "fromTable": { "type": "boolean" },
+          "key": { "type": "boolean" },
+          "default": { "oneOf": [{ "type": "string" }, { "type": "number" }] },
+          "min": { "oneOf": [{ "type": "number" }, { "type": "string" }] },
+          "max": { "oneOf": [{ "type": "number" }, { "type": "string" }] },
+          "step": { "type": "number" },
+          "unit": { "type": "string" },
+          "series": {
+            "type": "array",
+            "items": { "type": "number" }
+          }
+        }
+      }
+    },
+    "table": {
+      "type": "object",
+      "description": "Таблица размеров: ключ (размер/резьба) → строка числовых параметров",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": { "type": "number" }
+      }
+    },
+    "variants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "label": { "type": "string" },
+          "patch": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": { "type": "number" }
+            }
+          },
+          "consts": {
+            "type": "object",
+            "additionalProperties": {
+              "oneOf": [{ "type": "number" }, { "type": "string" }]
+            }
+          }
+        }
+      }
+    },
+    "vars": {
+      "type": "object",
+      "additionalProperties": {
+        "oneOf": [{ "type": "number" }, { "type": "string" }]
+      }
+    },
+    "dims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "label": { "type": "string", "minLength": 1 },
+          "unit": { "type": "string" },
+          "desc": { "type": "string" }
+        }
+      }
+    },
+    "materials": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "options", "default"],
+        "properties": {
+          "label": { "type": "string", "minLength": 1 },
+          "options": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string" }
+          },
+          "default": { "type": "string" }
+        }
+      }
+    },
+    "components": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string", "minLength": 1 },
+          "if": {
+            "oneOf": [
+              { "type": "boolean" },
+              { "type": "number" },
+              { "type": "string" }
+            ]
+          },
+          "material": { "type": "string" },
+          "node": {
+            "type": "object",
+            "required": ["op"],
+            "properties": {
+              "op": { "type": "string", "minLength": 1 }
+            }
+          },
+          "ref": { "type": "string" },
+          "params": {
+            "type": "object",
+            "additionalProperties": {
+              "oneOf": [{ "type": "number" }, { "type": "string" }]
+            }
+          },
+          "materials": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          },
+          "transform": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "t": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {
+                  "oneOf": [{ "type": "number" }, { "type": "string" }]
+                }
+              },
+              "r": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {
+                  "oneOf": [{ "type": "number" }, { "type": "string" }]
+                }
+              }
+            }
+          },
+          "instances": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "polar": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["count"],
+                "properties": {
+                  "count": {
+                    "oneOf": [{ "type": "number" }, { "type": "string" }]
+                  },
+                  "radius": {
+                    "oneOf": [{ "type": "number" }, { "type": "string" }]
+                  },
+                  "phase": {
+                    "oneOf": [{ "type": "number" }, { "type": "string" }]
+                  }
+                }
+              },
+              "linear": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["count", "step"],
+                "properties": {
+                  "count": {
+                    "oneOf": [{ "type": "number" }, { "type": "string" }]
+                  },
+                  "step": {
+                    "type": "array",
+                    "minItems": 3,
+                    "maxItems": 3,
+                    "items": {
+                      "oneOf": [{ "type": "number" }, { "type": "string" }]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "display": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rot": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": { "type": "number" }
+        },
+        "view": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "number" }
+        },
+        "note": { "type": "string" }
+      }
+    },
+    "seg": {
+      "type": "integer",
+      "minimum": 8,
+      "description": "Число сегментов круглых примитивов (N)"
+    },
+    "notes": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}
