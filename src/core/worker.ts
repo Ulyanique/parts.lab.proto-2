@@ -1,5 +1,6 @@
 import { makeRegistry } from '@/catalog';
 import { buildPart } from './build';
+import { checkInputLimits } from './limits';
 import type { Val } from './expr';
 import type { PartDef } from './types';
 
@@ -48,6 +49,13 @@ export interface WorkerErr {
 self.onmessage = (e: MessageEvent<WorkerReq>) => {
   const { reqId, def, input, catalog, matSel } = e.data;
   try {
+    // Defense-in-depth: лимиты входа — даже если главный поток пропустил
+    // проверку, воркер не должен генерировать геометрию для заведомо
+    // патологического ввода.
+    const limitErrs = checkInputLimits([def]);
+    if (limitErrs.length > 0) {
+      throw new Error(limitErrs.map((x) => `${x.code}: ${x.message}`).join('; '));
+    }
     const t0 = performance.now();
     const reg = makeRegistry(catalog);
     const built = buildPart(def, input, reg, matSel);

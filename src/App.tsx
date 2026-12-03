@@ -5,6 +5,7 @@ import { buildPartAsync } from '@/core/workerClient';
 import type { Val } from '@/core/expr';
 import type { BuiltPart, ParamState, PartDef } from '@/core/types';
 import { exportBomCSV, exportGLB, exportOBJ, exportSTL, fileBase, saveBlob } from '@/core/export';
+import { checkJsonSize, checkInputLimits } from '@/core/limits';
 import { deletePreset, loadPresets, savePreset, type PartPreset } from '@/utils/presets';
 import type { Engine } from '@/render/engine';
 import { Sidebar } from '@/ui/Sidebar';
@@ -113,7 +114,14 @@ export default function App() {
 
   const onApplyJson = useCallback((text: string): string | null => {
     try {
+      // 1) Лимиты входа — защита от зависаний (размер, глубина, счётчики).
+      const sizeErr = checkJsonSize(text);
+      if (sizeErr) return sizeErr.message;
       const parsed = JSON.parse(text);
+      const limitErrs = checkInputLimits(parsed);
+      if (limitErrs.length > 0) {
+        return limitErrs.map((e) => `${e.code}: ${e.message}`).join('; ');
+      }
       const list: PartDef[] = Array.isArray(parsed) ? parsed : [parsed];
       for (const p of list) {
         if (!p.id || !p.name || !Array.isArray(p.components) || !Array.isArray(p.standards)) throw new Error('Нужны поля id, name, standards[], components[]');
