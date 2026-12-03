@@ -67,6 +67,7 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
   const [tab, setTab] = useState<Tab>('params');
   const [draft, setDraft] = useState('');
   const [presetName, setPresetName] = useState('');
+  const [presetsOpen, setPresetsOpen] = useState(false);
   const [jsonErr, setJsonErr] = useState<string | null>(null);
   useEffect(() => { setDraft(JSON.stringify(def, null, 2)); setJsonErr(null); }, [def]);
 
@@ -98,29 +99,40 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
         {tab === 'params' && (
           <div className="space-y-4 px-4 py-4">
             <div className="border-b border-neutral-200 pb-3">
-              <div className="mb-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-500">Пресеты</div>
-              <div className="flex gap-1.5">
-                <input
-                  value={presetName}
-                  onChange={(e) => setPresetName(e.target.value)}
-                  placeholder="Название..."
-                  className="h-7 min-w-0 flex-1 border border-neutral-300 px-2 text-xs outline-none focus:border-neutral-900"
-                />
-                <button
-                  onClick={() => { if (presetName.trim()) { onSavePreset(presetName); setPresetName(''); } }}
-                  className="h-7 border border-neutral-900 px-2.5 font-mono text-[10px] uppercase tracking-[0.1em] hover:bg-neutral-900 hover:text-white"
-                >
-                  Сохр.
-                </button>
-              </div>
-              {presets.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {presets.map((p) => (
-                    <span key={p.name} className="inline-flex items-center border border-neutral-300 bg-neutral-50 text-[11px]">
-                      <button onClick={() => onLoadPreset(p)} className="px-2 py-0.5 hover:bg-neutral-200">{p.name}</button>
-                      <button onClick={() => onDeletePreset(p.name)} className="border-l border-neutral-300 px-1.5 py-0.5 text-neutral-500 hover:bg-red-50 hover:text-red-700" title="Удалить">×</button>
-                    </span>
-                  ))}
+              <button
+                type="button"
+                onClick={() => setPresetsOpen((v) => !v)}
+                className="flex w-full items-center justify-between font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-500 hover:text-neutral-900"
+              >
+                <span>Пресеты{presets.length > 0 ? ` (${presets.length})` : ''}</span>
+                <span>{presetsOpen ? '▾' : '▸'}</span>
+              </button>
+              {presetsOpen && (
+                <div className="mt-2">
+                  <div className="flex gap-1.5">
+                    <input
+                      value={presetName}
+                      onChange={(e) => setPresetName(e.target.value)}
+                      placeholder="Название..."
+                      className="h-7 min-w-0 flex-1 border border-neutral-300 px-2 text-xs outline-none focus:border-neutral-900"
+                    />
+                    <button
+                      onClick={() => { if (presetName.trim()) { onSavePreset(presetName); setPresetName(''); } }}
+                      className="h-7 border border-neutral-900 px-2.5 font-mono text-[10px] uppercase tracking-[0.1em] hover:bg-neutral-900 hover:text-white"
+                    >
+                      Сохр.
+                    </button>
+                  </div>
+                  {presets.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {presets.map((p) => (
+                        <span key={p.name} className="inline-flex items-center border border-neutral-300 bg-neutral-50 text-[11px]">
+                          <button onClick={() => onLoadPreset(p)} className="px-2 py-0.5 hover:bg-neutral-200">{p.name}</button>
+                          <button onClick={() => onDeletePreset(p.name)} className="border-l border-neutral-300 px-1.5 py-0.5 text-neutral-500 hover:bg-red-50 hover:text-red-700" title="Удалить">×</button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
