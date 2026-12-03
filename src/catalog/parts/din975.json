@@ -1,0 +1,47 @@
+{
+  "id": "din975",
+  "category": "Крепёж",
+  "name": "Шпилька резьбовая",
+  "sub": "Полнорезьбовая",
+  "standards": [
+    { "code": "DIN 975", "rel": "осн." },
+    { "code": "ГОСТ 22042-76", "rel": "≈" }
+  ],
+  "designation": "Шпилька {d}×{L} DIN 975",
+  "params": [
+    { "id": "d", "label": "Резьба", "type": "select", "fromTable": true, "key": true, "default": "M10" },
+    { "id": "L", "label": "Длина L", "type": "number", "default": 100, "min": 20, "max": 1000, "step": 10, "unit": "мм" }
+  ],
+  "table": {
+    "M6":  { "d": 6,  "P": 1.0 },
+    "M8":  { "d": 8,  "P": 1.25 },
+    "M10": { "d": 10, "P": 1.5 },
+    "M12": { "d": 12, "P": 1.75 },
+    "M16": { "d": 16, "P": 2.0 },
+    "M20": { "d": 20, "P": 2.5 },
+    "M24": { "d": 24, "P": 3.0 }
+  },
+  "dims": [
+    { "id": "d", "label": "Диаметр резьбы d", "unit": "мм" },
+    { "id": "P", "label": "Шаг резьбы P", "unit": "мм" },
+    { "id": "L", "label": "Длина L", "unit": "мм" }
+  ],
+  "materials": {
+    "body": { "label": "Материал", "options": ["steel", "stainless", "brass"], "default": "steel" }
+  },
+  "components": [
+    {
+      "name": "Шпилька",
+      "material": "body",
+      "node": {
+        "op": "thread",
+        "d": "d",
+        "P": "P",
+        "z0": 0,
+        "z1": "L",
+        "c0": { "r": "d / 2 - P * 0.5", "ang": 45 },
+        "c1": { "r": "d / 2 - P * 0.5", "ang": 45 }
+      }
+    }
+  ]
+}
