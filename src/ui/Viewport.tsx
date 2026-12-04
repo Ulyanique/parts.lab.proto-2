@@ -126,7 +126,8 @@ export function Viewport({ part, busy, error, ms, onEngine, theme }: Props) {
         )}
       </div>
 
-      <div className="pointer-events-none absolute bottom-4 right-5 font-mono text-[10px] uppercase tracking-[0.12em] text-ink-muted">
+      {/* data-volatile: время сборки меняется от запуска к запуску — эталоны интерфейса его скрывают */}
+      <div data-volatile className="pointer-events-none absolute bottom-4 right-5 font-mono text-[10px] uppercase tracking-[0.12em] text-ink-muted">
         {part ? t.viewport.stats(Math.round(part.triangles).toLocaleString(LOCALE), ms) : ''}
       </div>
 

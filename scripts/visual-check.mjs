@@ -16,6 +16,14 @@
  *   THEMES=dark npm run visual                       — только тёмная тема (по умолчанию light,dark:
  *                                                      обе темы LABS, docs/labs/DECISIONS.md D-5)
  *
+ *   UPDATE_BASELINE=1 npm run visual                — перезаписать эталоны интерфейса после намеренной правки UI
+ *
+ * На каждом кадре также (scripts/visual-labs.mjs, LABS-007/008, проверка токенов proto-3):
+ *  - axe-core, WCAG 2.1 A/AA: нарушения serious/critical — FAIL;
+ *  - токены LABS: цвета (±2 на канал), скругления и высоты кнопок только из standards/tokens/tokens.json;
+ *  - эталон интерфейса для деталей выборки: tests/visual-baseline/<id>[.dark].png, сцена WebGL скрыта,
+ *    допуск 0,2 % пикселей. Нет эталона — создаётся (в CI=true — FAIL), отличие — FAIL и <id>.diff.png.
+ *
  * Артефакты: screenshots/<id>.png (<id>.dark.png — тёмная тема) и report.json (в .gitignore). Код выхода 1 — ошибка консоли, сбой сборки
  * детали или WebGL, пустой или однотонный кадр.
  */
@@ -25,6 +33,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import chromium, { inflate } from '@sparticuz/chromium';
 import puppeteer from 'puppeteer-core';
+import { AXE_VERSION, BASELINE_DIR, MAX_DIFF_SHARE, checkA11y, checkTokens, compareBaseline, tokenSpec } from './visual-labs.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SHOTS = path.join(ROOT, 'screenshots');
@@ -43,6 +52,12 @@ function themesToCheck() {
 }
 
 /** Элемент списка — id детали и, по желанию, состояние как в ссылке: `iso4032?size=M20&m_body=hdg`. */
+/** Эталоны: перезаписать по UPDATE_BASELINE=1; в CI только сравнивать; локально — создать недостающие. */
+function baselineMode() {
+  if (process.env.UPDATE_BASELINE === '1') return 'update';
+  return process.env.CI ? 'compare' : 'create';
+}
+
 function partsToCheck() {
   const ids = readdirSync(path.join(ROOT, 'src/catalog/parts'))
     .filter((f) => f.endsWith('.json'))
@@ -142,6 +157,67 @@ async function frameStats(page, r) {
   }, png);
 }
 
+async function checkUiStates(page, theme) {
+  const out = [];
+  const audit = async (name) => {
+    for (const v of await checkA11y(page)) out.push(`${name}: axe: ${v}`);
+    const tk = await checkTokens(page, tokenSpec(theme));
+    for (const v of [...tk.colors, ...tk.radii, ...tk.heights]) out.push(`${name}: токены: ${v}`);
+  };
+  const clickByText = (text) =>
+    page.evaluate((t) => {
+      const b = [...document.querySelectorAll('button')].find((x) => x.textContent?.trim().startsWith(t));
+      b?.click();
+      return !!b;
+    }, text);
+  const opened = [await clickByText('Пресеты'), await clickByText('+ Ещё форматы')];
+  if (opened.includes(false)) out.push('состояния UI: не найдены кнопки «Пресеты» / «+ Ещё форматы»');
+  await audit('пресеты и форматы раскрыты');
+  await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
+  await page.keyboard.type('?');
+  const dialog = await page.waitForSelector('dialog[open], [role=dialog]', { timeout: 3000 }).catch(() => null);
+  if (!dialog) out.push('состояния UI: диалог горячих клавиш не открылся по «?»');
+  else {
+    await audit('диалог горячих клавиш');
+    await page.keyboard.press('Escape');
+  }
+  // Вернуть исходное состояние, чтобы калибровка мерила тот же кадр.
+  await clickByText('Пресеты');
+  await clickByText('− Скрыть форматы');
+  return out;
+}
+
+/**
+ * Жизненный цикл ссылки LABS labs.part-link/1 в настоящем браузере: холодный старт по query proto-4,
+ * переписывание адреса в hash ST-01 и живой `hashchange` без перезагрузки страницы.
+ */
+async function checkPartLinks(browser, base) {
+  const page = await browser.newPage();
+  const fail = [];
+  const designation = () => page.$eval('[data-viewport-state] .font-mono', (el) => el.textContent ?? '').catch(() => '');
+  const waitDesignation = (re) =>
+    page
+      .waitForFunction((src) => new RegExp(src).test(document.querySelector('[data-viewport-state] .font-mono')?.textContent ?? ''), { timeout: READY_TIMEOUT, polling: 250 }, re.source)
+      .then(() => true, () => false);
+  try {
+    await page.goto(`${base}?part=iso4017&p.size=M12&p.l=60&m.body=black_oxide`, { waitUntil: 'networkidle0', timeout: 120_000 });
+    if (!(await waitDesignation(/M12\s*[×x]\s*60.*ISO 4017/))) fail.push(`query proto-4: обозначение «${await designation()}», ожидалось M12×60 ISO 4017`);
+    const url = await page.evaluate(() => ({ search: location.search, hash: location.hash }));
+    if (url.search.includes('part=')) fail.push(`query proto-4 не убран после чтения: ${url.search}`);
+    if (!/^#iso4017\?/.test(url.hash) || !url.hash.includes('m_body=black_oxide')) fail.push(`писатель не перешёл на hash ST-01: ${url.hash}`);
+    await page.evaluate(() => (location.hash = '#iso7089?size=M12'));
+    if (!(await waitDesignation(/12.*ISO 7089|ISO 7089.*12/))) fail.push(`hashchange: обозначение «${await designation()}», ожидалась шайба ISO 7089 под M12`);
+    await page.evaluate(() => (location.hash = '#%ZZ'));
+    await new Promise((r) => setTimeout(r, 500));
+    if (!/7089/.test(await designation())) fail.push('битая ссылка изменила открытую деталь');
+  } catch (e) {
+    fail.push(`ошибка: ${e.message}`);
+  } finally {
+    await page.close();
+  }
+  return fail;
+}
+
 async function checkPart(browser, base, id, theme, calibrate = false) {
   const page = await browser.newPage();
   await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }]);
@@ -189,6 +265,13 @@ async function checkPart(browser, base, id, theme, calibrate = false) {
   mkdirSync(SHOTS, { recursive: true });
   await page.screenshot({ path: path.join(SHOTS, `${shot}.png`) });
   const stats = probe.rect && probe.rect.width > 0 ? await frameStats(page, probe.rect) : { detail: 0, spread: 0 };
+  // Общие проверки LABS — до калибровки (она скрывает canvas стилем).
+  const a11y = await checkA11y(page);
+  const tokens = await checkTokens(page, tokenSpec(theme));
+  const baseline = SAMPLE.includes(id) ? await compareBaseline(page, shot, SHOTS, baselineMode()) : null;
+  // Состояния интерфейса, скрытые при старте (один раз на тему): раскрытые пресеты и форматы
+  // экспорта, затем диалог горячих клавиш — те же axe и токены.
+  const states = calibrate ? await checkUiStates(page, theme) : [];
   // Калибровка метрики: тот же кадр со скрытым canvas — только фон студии и подписи. Если здесь
   // «деталей» столько же, сколько с моделью, проверка ничего не ловит и должна упасть сама.
   let empty = null;
@@ -209,8 +292,15 @@ async function checkPart(browser, base, id, theme, calibrate = false) {
   if (empty && empty.detail > Math.min(0.004, stats.detail / 4)) {
     fail.push(`калибровка: пустой фон даёт ${(empty.detail * 100).toFixed(2)} % деталей — метрика не различает модель`);
   }
+  fail.push(...states);
+  for (const v of a11y) fail.push(`axe: ${v}`);
+  for (const v of tokens.colors) fail.push(`токены, цвет вне палитры: ${v}`);
+  for (const v of tokens.radii) fail.push(`токены, скругление: ${v}`);
+  for (const v of tokens.heights) fail.push(`токены, высота кнопки: ${v}`);
+  if (baseline?.status === 'changed') fail.push(`эталон интерфейса: отличие ${(baseline.share * 100).toFixed(3)} % > ${MAX_DIFF_SHARE * 100} % (${baseline.diff})`);
+  if (baseline?.status === 'missing') fail.push(`эталон интерфейса: нет ${path.relative(ROOT, BASELINE_DIR)}/${shot}.png (создать: UPDATE_BASELINE=1 npm run visual)`);
   if (errors.length) fail.push(...errors.slice(0, 5));
-  return { id, theme, ms: Date.now() - t0, designation: probe.designation, ...stats, empty, fail };
+  return { id, theme, ms: Date.now() - t0, designation: probe.designation, ...stats, empty, a11y: a11y.length, baseline, fail };
 }
 
 async function main() {
@@ -225,7 +315,7 @@ async function main() {
       server = await startPreview();
       base = `http://127.0.0.1:${PORT}/`;
     }
-    console.log(`[visual] ${base} · деталей: ${ids.length} · темы: ${themes.join(', ')}`);
+    console.log(`[visual] ${base} · деталей: ${ids.length} · темы: ${themes.join(', ')} · axe-core ${AXE_VERSION} · эталоны: ${baselineMode()}`);
     browser = await launch();
     for (const theme of themes) for (const [i, id] of ids.entries()) {
       const r = await checkPart(browser, base, id, theme, i === 0);
@@ -238,8 +328,13 @@ async function main() {
         console.log(
           `         калибровка: без модели ${(r.empty.detail * 100).toFixed(2)} % деталей, σ ${r.empty.spread.toFixed(1)}`,
         );
+      if (r.baseline) console.log(`         эталон интерфейса: ${r.baseline.status}, отличие ${(r.baseline.share * 100).toFixed(3)} %`);
       for (const f of r.fail) console.log(`         ${f}`);
     }
+    const links = await checkPartLinks(browser, base);
+    console.log(`[visual] ${links.length ? 'FAIL' : 'ok  '} ссылки labs.part-link/1: query proto-4 → hash ST-01, hashchange, битая ссылка`);
+    for (const f of links) console.log(`         ${f}`);
+    report.push({ id: 'part-link', theme: '-', fail: links });
     writeFileSync(path.join(SHOTS, 'report.json'), JSON.stringify(report, null, 2));
     const bad = report.filter((r) => r.fail.length);
     if (bad.length) {

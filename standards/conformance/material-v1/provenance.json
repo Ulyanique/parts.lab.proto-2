@@ -1,0 +1,20 @@
+{
+  "schema": "labs.conformance-source/1",
+  "repository": "https://github.com/Ulyanique/parts.lab.proto-3",
+  "revision": "f9537fa61b17c107b2efb9100ec9921b524256ed",
+  "date": "2026-12-03",
+  "files": {
+    "src/catalog/labMaterial.ts": "be9a5c041ca955829f716f45c92565c7295a739ffe9b2a1bd9a7fa0b3f0684b9",
+    "src/catalog/materials.json": "49bd240fc3172b359e42d94edf59d306a0c1a48bac96921595df1ed8eb251f1f",
+    "standards/schemas/lab-material.schema.json": "aab2cadc69281feed7e0547b6dc89214f05a2f356ff884b67ef107009249e731",
+    "standards/README.md": "ec974b943ea82371659decb1a4237e3b13f716f53c11860cbf4161d2624ee43b",
+    "standards/materials.md": "508f1f1a89abdcabc3b9e71383c5617f854c7298c4127264e70171305043baf7",
+    "LICENSE": "3790c984056e0a04fb0200b007ff96af74fdd16dbb157d45806ab426eac5d896"
+  },
+  "localSchema": "standards/schemas/material.schema.json",
+  "peerDependency": {
+    "name": "zod",
+    "version": "4.6.7"
+  },
+  "limitations": "CPU two implementations in one sandbox, not independent peer adoption or UI/GPU certification."
+}

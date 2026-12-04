@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { loadCatalog } from '@/catalog';
+import { loadCatalog, MATERIALS } from '@/catalog';
 import { resolveParams } from '@/core/build';
 import { buildPartAsync } from '@/core/workerClient';
 import type { Val } from '@/core/expr';
@@ -10,7 +10,8 @@ import { exportReportJSON } from '@/core/report';
 import { exportSTEP } from '@/core/step';
 import { checkJsonSize, checkInputLimits } from '@/core/limits';
 import { deletePreset, loadPresets, savePreset, type PartPreset } from '@/utils/presets';
-import { decodeState, encodeState } from '@/utils/url';
+import { encodeState } from '@/utils/url';
+import { readPartLink, stripPartLinkQuery } from '@/utils/partLink';
 import type { Engine } from '@/render/engine';
 import { Sidebar } from '@/ui/Sidebar';
 import { Viewport } from '@/ui/Viewport';
@@ -26,24 +27,16 @@ const BUILD_CACHE_SIZE = 32;
 export default function App() {
   const [catalog, setCatalog] = useState<PartDef[]>(INITIAL);
   const { pref: themePref, theme, setPref: setThemePref } = useTheme();
-  // Инициализация из URL: хэш содержит id детали и, возможно, параметры.
-  const initialFromUrl = (() => {
-    const state = decodeState(location.hash);
-    if (state && INITIAL.some((p) => p.id === state.partId)) return state;
-    return null;
-  })();
-  const [sel, setSel] = useState<string>(() => {
-    const h = decodeURIComponent(location.hash.slice(1));
-    return INITIAL.some((p) => p.id === h) ? h : initialFromUrl?.partId ?? 'iso4014';
-  });
-  const [inputs, setInputs] = useState<Record<string, Record<string, Val>>>(() => {
-    if (!initialFromUrl) return {};
-    return { [initialFromUrl.partId]: initialFromUrl.params };
-  });
-  const [mats, setMats] = useState<Record<string, Record<string, string>>>(() => {
-    if (!initialFromUrl) return {};
-    return { [initialFromUrl.partId]: initialFromUrl.materials };
-  });
+  // Инициализация из ссылки (LABS labs.part-link/1: hash ST-01 или query proto-4, src/utils/partLink.ts).
+  // Неизвестная или битая ссылка = «ссылки нет»: открывается деталь по умолчанию.
+  const [initialLink] = useState(() => readPartLink(location.hash, location.search, INITIAL, MATERIALS));
+  const [sel, setSel] = useState<string>(() => initialLink?.partId ?? 'iso4014');
+  const [inputs, setInputs] = useState<Record<string, Record<string, Val>>>(() =>
+    initialLink ? { [initialLink.partId]: initialLink.params } : {},
+  );
+  const [mats, setMats] = useState<Record<string, Record<string, string>>>(() =>
+    initialLink ? { [initialLink.partId]: initialLink.materials } : {},
+  );
   const [query, setQuery] = useState('');
   const [part, setPart] = useState<BuiltPart | null>(null);
   const [busy, setBusy] = useState(true);
@@ -128,8 +121,28 @@ export default function App() {
     };
   }, [def, input, matSel, catalog]);
 
+  // Ссылку, вставленную в адресную строку открытой страницы (или Назад/Вперёд), читает тот же reader.
+  // Значения и материалы целевой детали заменяются целиком, остальные детали в памяти не трогаются.
+  // Наш replaceState событий не порождает, поэтому цикла нет.
   useEffect(() => {
-    history.replaceState(null, '', encodeState(def.id, input ?? {}, matSel ?? {}));
+    const onLink = () => {
+      const link = readPartLink(location.hash, location.search, catalog, MATERIALS);
+      if (!link) return;
+      setSel(link.partId);
+      setInputs((s) => ({ ...s, [link.partId]: link.params }));
+      setMats((s) => ({ ...s, [link.partId]: link.materials }));
+    };
+    window.addEventListener('hashchange', onLink);
+    window.addEventListener('popstate', onLink);
+    return () => {
+      window.removeEventListener('hashchange', onLink);
+      window.removeEventListener('popstate', onLink);
+    };
+  }, [catalog]);
+
+  useEffect(() => {
+    // Писатель — hash ST-01; ключи query proto-4 после чтения убираются, чтобы hash и query не спорили.
+    history.replaceState(null, '', location.pathname + stripPartLinkQuery(location.search) + encodeState(def.id, input ?? {}, matSel ?? {}));
     document.title = `${def.standards[0]?.code} · Geometria`;
   }, [def, input, matSel]);
 

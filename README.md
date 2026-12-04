@@ -43,6 +43,8 @@ npm run selftest     # Headless-проверка сборки и тополог�
 npm run build        # Продакшн-сборка (dist/index.html + worker)
 npm run tokens       # LABS-токены: CSS собран из tokens.json, контраст WCAG в обеих темах, уникальность клавиш
 npm run verify       # tokens + typecheck + lint + тесты + аудит + selftest одной командой
+npm run visual       # Headless Chromium: WebGL2-кадр, axe-core, токены в DOM, эталоны UI, ссылки (AGENTS.md §8)
+UPDATE_BASELINE=1 npm run visual  # Перезаписать эталоны интерфейса после намеренной правки UI
 ```
 
 ## Документация

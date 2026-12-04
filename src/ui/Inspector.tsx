@@ -51,9 +51,16 @@ interface Props {
 
 const num = (v: number, d = 3) => fmtNum(v, d);
 
-const Label = ({ children }: { children: React.ReactNode }) => (
-  <div className="mb-1 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">{children}</div>
-);
+const labelCls = 'mb-1 block font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted';
+/** Подпись раздела; с `htmlFor` — настоящий <label> поля (WCAG 1.3.1/4.1.2, axe select-name/label). */
+const Label = ({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) =>
+  htmlFor ? (
+    <label htmlFor={htmlFor} className={labelCls}>
+      {children}
+    </label>
+  ) : (
+    <div className={labelCls}>{children}</div>
+  );
 
 const selectCls = 'h-field w-full cursor-pointer border border-line-strong bg-panel pl-2.5 font-mono text-[12px] outline-none transition-colors hover:border-control focus:border-focus';
 
@@ -136,7 +143,7 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
             aria-controls="inspector-panel"
             tabIndex={tab === id ? 0 : -1}
             onClick={() => setTab(id)}
-            className={`relative h-9 flex-1 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors ${tab === id ? 'text-ink-strong' : 'text-ink-faint hover:text-ink'}`}
+            className={`relative h-header flex-1 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors ${tab === id ? 'text-ink-strong' : 'text-ink-faint hover:text-ink'}`}
           >
             {name}
             {tab === id && <span aria-hidden="true" className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-ink-strong" />}
@@ -151,8 +158,9 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
               <div className="flex items-center justify-between gap-2">
                 <button
                   type="button"
+                  aria-expanded={presetsOpen}
                   onClick={() => setPresetsOpen((v) => !v)}
-                  className="flex flex-1 items-center justify-between font-mono text-[10px] uppercase tracking-[0.12em] text-ink-muted hover:text-ink-strong"
+                  className="flex h-control flex-1 items-center justify-between font-mono text-[10px] uppercase tracking-[0.12em] text-ink-muted hover:text-ink-strong"
                 >
                   <span>Пресеты{presets.length > 0 ? ` (${presets.length})` : ''}</span>
                   <span>{presetsOpen ? '▾' : '▸'}</span>
@@ -161,7 +169,7 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
                   <button
                     type="button"
                     onClick={onResetParams}
-                    className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted underline-offset-2 hover:text-ink-strong hover:underline"
+                    className="h-control font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted underline-offset-2 hover:text-ink-strong hover:underline"
                     title="Сбросить параметры и материалы"
                   >
                     Сброс
@@ -170,7 +178,7 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
                 <button
                   type="button"
                   onClick={async () => setLinkState((await copyText(location.href)) ? 'ok' : 'fail')}
-                  className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted underline-offset-2 hover:text-ink-strong hover:underline"
+                  className="h-control font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted underline-offset-2 hover:text-ink-strong hover:underline"
                   title="Скопировать ссылку на эту конфигурацию (деталь, параметры, материалы)"
                 >
                   <span aria-live="polite">{linkState === 'ok' ? 'Скопировано' : linkState === 'fail' ? 'Не удалось' : 'Ссылка'}</span>
@@ -183,6 +191,7 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
                       value={presetName}
                       onChange={(e) => setPresetName(e.target.value)}
                       placeholder="Название..."
+                      aria-label="Название пресета"
                       className="h-field min-w-0 flex-1 border border-line-strong px-2 text-xs outline-none focus:border-focus"
                     />
                     <button
@@ -196,8 +205,8 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {presets.map((p) => (
                         <span key={p.name} className="inline-flex items-center border border-line-strong bg-bg text-[11px]">
-                          <button onClick={() => onLoadPreset(p)} className="px-2 py-0.5 hover:bg-line">{p.name}</button>
-                          <button onClick={() => onDeletePreset(p.name)} className="border-l border-line-strong px-1.5 py-0.5 text-ink-muted hover:bg-danger/10 hover:text-danger" title="Удалить" aria-label={`Удалить пресет «${p.name}»`}>×</button>
+                          <button type="button" onClick={() => onLoadPreset(p)} className="h-control px-2 hover:bg-line">{p.name}</button>
+                          <button type="button" onClick={() => onDeletePreset(p.name)} className="h-control border-l border-line-strong px-1.5 text-ink-muted hover:bg-danger/10 hover:text-danger" title="Удалить" aria-label={`Удалить пресет «${p.name}»`}>×</button>
                         </span>
                       ))}
                     </div>
@@ -209,10 +218,11 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
               const p = s.def;
               return (
                 <div key={p.id}>
-                  <Label>{p.label}{p.unit ? `, ${p.unit}` : ''}</Label>
+                  <Label htmlFor={`param-${p.id}`}>{p.label}{p.unit ? `, ${p.unit}` : ''}</Label>
                   {p.type === 'number' ? (
                     <div className="flex items-center gap-2">
                       <input
+                        id={`param-${p.id}`}
                         type="number" min={s.min} max={s.max} step={p.step ?? 1} value={s.value}
                         onChange={(e) => onParam(p.id, e.target.value === '' ? 0 : parseFloat(e.target.value))}
                         className="h-field w-full border border-line-strong px-2.5 font-mono text-[12px] outline-none hover:border-control focus:border-focus"
@@ -221,6 +231,7 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
                     </div>
                   ) : (
                     <select
+                      id={`param-${p.id}`}
                       className={selectCls}
                       value={String(s.value)}
                       onChange={(e) => {
@@ -239,10 +250,11 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
               const cur = mats[slot] ?? m.default;
               return (
                 <div key={slot}>
-                  <Label>{m.label}</Label>
+                  <Label htmlFor={`mat-${slot}`}>{m.label}</Label>
                   <div className="flex items-center gap-2">
-                    <span className="h-field w-3 shrink-0 border border-line-strong" style={{ background: MATERIALS[cur]?.color }} />
-                    <select className={selectCls} value={cur} onChange={(e) => onMat(slot, e.target.value)}>
+                    {/* data-content-color: цвет образца — данные материала, а не токен интерфейса */}
+                    <span data-content-color aria-hidden="true" className="h-field w-3 shrink-0 border border-line-strong" style={{ background: MATERIALS[cur]?.color }} />
+                    <select id={`mat-${slot}`} className={selectCls} value={cur} onChange={(e) => onMat(slot, e.target.value)}>
                       {m.options.map((o) => <option key={o} value={o}>{MATERIALS[o]?.name ?? o}</option>)}
                     </select>
                   </div>
@@ -393,7 +405,7 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
           aria-expanded={exportMore}
           aria-controls="export-more"
           onClick={() => setExportMore((v) => !v)}
-          className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em] text-ink-muted hover:text-ink-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
+          className="mt-2 inline-flex h-control items-center font-mono text-[10px] uppercase tracking-[0.12em] text-ink-muted hover:text-ink-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
         >
           {exportMore ? '− Скрыть форматы' : '+ Ещё форматы'}
         </button>
@@ -414,7 +426,7 @@ function ExportButton({ f, part, exporting, onExport }: { f: ExportFormat; part:
     <button
       type="button"
       title={f.hint}
-      aria-label={`Экспорт: ${f.hint}`}
+      aria-label={`${f.label} — ${f.hint}`}
       aria-busy={busy}
       disabled={!part || exporting !== null}
       onClick={() => onExport(f.kind)}
