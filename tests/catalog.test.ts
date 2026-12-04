@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { buildPart } from '../src/core/build';
-import { auditGeometry, isClosedSolid } from '../src/core/topology';
+import { auditGeometry, countShells, isClosedSolid } from '../src/core/topology';
 import type { PartDef, Registry } from '../src/core/types';
 import { initBooleanKernel } from '../src/core/boolean';
 
@@ -87,6 +87,35 @@ test('catalog: no standalone part duplicates a variant of another part (AGENTS.m
     const owner = main ? variantOwner.get(main) : undefined;
     assert.ok(!owner || owner === p.id, `${p.id}: основной стандарт «${main}» уже есть как вариант детали ${owner}`);
   }
+});
+
+test('catalog: every body is one connected shell (or as many as «(N шт.)» declares)', () => {
+  // Замкнутость не исключает распада: до 2026-12-04 сепаратор 608/609 (Dw 4,763 вместо 3,969)
+  // был семью замкнутыми кусками — нашла независимая проверка scripts/independent (trimesh).
+  const bad: string[] = [];
+  for (const def of parts) {
+    const key = def.params?.find((p) => p.key);
+    const rows = def.table ? Object.keys(def.table) : [];
+    const inputs = key && rows.length > 1 ? [{}, { [key.id]: rows[0] }, { [key.id]: rows[rows.length - 1] }] : [{}];
+    for (const input of inputs) {
+      for (const m of buildPart(def, input, reg).meshes) {
+        const want = Number(/\((\d+) шт\.\)/.exec(m.name)?.[1] ?? 1);
+        const pos = m.geometry.getAttribute('position').array as ArrayLike<number>;
+        const got = countShells(pos, m.geometry.index ? (m.geometry.index.array as ArrayLike<number>) : null);
+        if (got !== want) bad.push(`${def.id} ${JSON.stringify(input)} ${m.name}: оболочек ${got}, ожидалось ${want}`);
+      }
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('topology: countShells separates disjoint solids and welds split seams', () => {
+  const tet = (o: number) => [o, 0, 0, o + 1, 0, 0, o, 1, 0, o, 0, 1];
+  const ix = [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3];
+  assert.equal(countShells(tet(0), ix), 1);
+  assert.equal(countShells([...tet(0), ...tet(5)], [...ix, ...ix.map((i) => i + 4)]), 2);
+  // те же координаты в разных вершинах (шов нормалей) — одна оболочка
+  assert.equal(countShells([...tet(0), ...tet(0)], [0, 2, 1, 0, 1, 3, 4, 7, 6, 5, 6, 7]), 1);
 });
 
 test('catalog: smallest and largest table rows also build closed solids', () => {

@@ -179,3 +179,38 @@ export function isClosedSolid(r: TopologyReport): boolean {
     r.invalid === 0
   );
 }
+
+/**
+ * Число связных оболочек (компонент по общим вершинам после сварки с шагом `weld`, мм).
+ * Замкнутость (isClosedSolid) не исключает распада: сепаратор, перерезанный карманами, — несколько
+ * замкнутых кусков в одной сетке. Отдельная функция, а не поле TopologyReport: отчёт — общий
+ * формат `topology-fixtures/v1` с соседними репозиториями.
+ */
+export function countShells(positions: ArrayLike<number>, indices: ArrayLike<number> | null, weld = 1e-5): number {
+  const nv = Math.floor(positions.length / 3);
+  const idx = indices ?? Array.from({ length: nv }, (_, i) => i);
+  const q = 1 / weld;
+  const key = new Map<string, number>();
+  const canon = new Int32Array(nv);
+  for (let i = 0; i < nv; i++) {
+    const k = `${Math.round(positions[i * 3] * q)},${Math.round(positions[i * 3 + 1] * q)},${Math.round(positions[i * 3 + 2] * q)}`;
+    let c = key.get(k);
+    if (c === undefined) key.set(k, (c = key.size));
+    canon[i] = c;
+  }
+  const parent = Int32Array.from({ length: key.size }, (_, i) => i);
+  const find = (x: number): number => {
+    while (parent[x] !== x) x = parent[x] = parent[parent[x]];
+    return x;
+  };
+  const used = new Uint8Array(key.size);
+  for (let t = 0; t + 2 < idx.length; t += 3) {
+    const a = find(canon[idx[t]]), b = find(canon[idx[t + 1]]), c = find(canon[idx[t + 2]]);
+    used[canon[idx[t]]] = used[canon[idx[t + 1]]] = used[canon[idx[t + 2]]] = 1;
+    parent[b] = a;
+    parent[find(c)] = a;
+  }
+  let shells = 0;
+  for (let i = 0; i < key.size; i++) if (used[i] && find(i) === i) shells++;
+  return shells;
+}

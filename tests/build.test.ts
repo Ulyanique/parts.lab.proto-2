@@ -41,3 +41,19 @@ test('buildPart: builds iso7089 washer with valid mass, volume and BOM', () => {
   assert.equal(built.bom.qty, 1);
   for (const m of built.meshes) m.geometry.dispose();
 });
+
+// Независимая проверка (trimesh/FCL, scripts/independent) нашла врезание шариков в сепаратор
+// упорных подшипников: радиус гнезда pr был 0.47·Dw < Dw/2. Гнездо должно быть шире шарика,
+// а перемычка между соседними гнёздами на делительной окружности — оставаться положительной.
+test('iso104_511xx: cage pockets clear the balls and keep positive webs (every row)', () => {
+  const def = map.get('iso104_511xx');
+  assert.ok(def?.table, 'iso104_511xx must have a table');
+  for (const size of Object.keys(def.table)) {
+    const { scope } = resolveParams(def, { size });
+    const [pr, Dw, rm, Z] = ['pr', 'Dw', 'rm', 'Z'].map((k) => Number(scope[k]));
+    const gap = pr - Dw / 2;
+    const web = 2 * rm * Math.sin(Math.PI / Z) - 2 * pr;
+    assert.ok(gap >= 0.01 * Dw, `${size}: pocket radius ${pr} ≤ ball radius ${Dw / 2}`);
+    assert.ok(web > 0.5, `${size}: cage web ${web.toFixed(3)} mm`);
+  }
+});
