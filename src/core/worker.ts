@@ -26,6 +26,8 @@ export interface SerializedMesh {
   material: string;
   pos: Float32Array;
   nor: Float32Array | null;
+  /** код процесса поверхности по вершинам (src/core/surface.ts) */
+  surf: Float32Array | null;
   idx: Uint16Array | Uint32Array | null;
   matrix: number[];
   volume: number;
@@ -99,10 +101,12 @@ export function handleWorkerMessage(
     const meshes: SerializedMesh[] = built.meshes.map((m) => {
       const posAttr = m.geometry.getAttribute('position');
       const norAttr = m.geometry.getAttribute('normal');
+      const surfAttr = m.geometry.getAttribute('surface');
       const idxAttr = m.geometry.getIndex();
 
       const pos = new Float32Array(posAttr.array as Float32Array);
       const nor = norAttr ? new Float32Array(norAttr.array as Float32Array) : null;
+      const surf = surfAttr ? new Float32Array(surfAttr.array as Float32Array) : null;
       const idx = idxAttr
         ? (idxAttr.array instanceof Uint32Array
             ? new Uint32Array(idxAttr.array)
@@ -111,6 +115,7 @@ export function handleWorkerMessage(
 
       transfer.push(pos.buffer);
       if (nor) transfer.push(nor.buffer);
+      if (surf) transfer.push(surf.buffer);
       if (idx) transfer.push(idx.buffer);
 
       // геометрия может жить в geoCache — не освобождаем (в воркере dispose и так без GPU-эффекта)
@@ -121,6 +126,7 @@ export function handleWorkerMessage(
         material: m.material,
         pos,
         nor,
+        surf,
         idx,
         matrix: Array.from(m.matrix.elements),
         volume: m.volume,

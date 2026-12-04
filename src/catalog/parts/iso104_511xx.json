@@ -187,6 +187,7 @@
       "material": "bearing_ring",
       "node": {
         "op": "revolve",
+        "surface": "ground",
         "closed": true,
         "profile": [
           [
@@ -254,6 +255,7 @@
         ],
         "child": {
           "op": "revolve",
+          "surface": "ground",
           "closed": true,
           "profile": [
             [
@@ -334,6 +336,7 @@
         "op": "subtract",
         "a": {
           "op": "revolve",
+          "surface": "stamped",
           "closed": true,
           "profile": [
             [
@@ -367,6 +370,7 @@
               ],
               "child": {
                 "op": "cylinder",
+                "surface": "sheared",
                 "r": "pr",
                 "z0": "-Dw",
                 "z1": "Dw",

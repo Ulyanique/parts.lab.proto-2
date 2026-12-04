@@ -64,6 +64,7 @@
       "material": "$body",
       "node": {
         "op": "revolve",
+        "surface": "ground",
         "profile": [
           [
             0,

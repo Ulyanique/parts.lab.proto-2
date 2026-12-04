@@ -100,7 +100,7 @@
   "components": [
     {
       "name": "Корпус",
-      "material": "body",
+      "material": "$body",
       "node": {
         "op": "subtract",
         "a": {
@@ -115,6 +115,7 @@
           "b": [
             {
               "op": "revolve",
+              "surface": "forged",
               "profile": [
                 [
                   0,

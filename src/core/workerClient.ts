@@ -27,6 +27,7 @@ function createWorker(): Worker {
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute('position', new THREE.BufferAttribute(m.pos, 3));
       if (m.nor) geometry.setAttribute('normal', new THREE.BufferAttribute(m.nor, 3));
+      if (m.surf) geometry.setAttribute('surface', new THREE.BufferAttribute(m.surf, 1));
       if (m.idx) geometry.setIndex(new THREE.BufferAttribute(m.idx, 1));
       const matrix = new THREE.Matrix4().fromArray(m.matrix);
       return {

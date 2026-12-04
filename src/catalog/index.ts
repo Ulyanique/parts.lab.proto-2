@@ -12,9 +12,21 @@ try {
 
 export interface MaterialDef {
   name: string; color: string; metalness: number; roughness: number; density: number;
-  clearcoat?: number; clearcoatRoughness?: number; sheen?: number; iridescence?: number;
-  iridescenceIOR?: number; iridescenceThickness?: [number, number]; specularIntensity?: number;
-  micro?: { scale: number; bump: number; rough: number; mottle: number; mottleAmp: number; turned?: number };
+  clearcoat?: number; clearcoatRoughness?: number; iridescence?: number;
+  iridescenceIOR?: number;
+  /** диапазон толщины плёнки покрытия, нм: шейдер берёт точку диапазона по пятнам (радужный хромат) */
+  iridescenceThickness?: [number, number];
+  /**
+   * Микрорельеф материала и покрытия (формат proto-2, принят proto-3): зерно `scale` (1/мм) и
+   * высота `bump` (мм), вариация шероховатости `rough`, пятна `mottle` (1/мм) с амплитудой
+   * шероховатости `mottleAmp` и яркости `tint`.
+   */
+  micro?: { scale: number; bump: number; rough: number; mottle: number; mottleAmp: number; tint?: number };
+  /**
+   * Насколько покрытие скрывает следы обработки (src/render/processLooks.ts), 0…1:
+   * 0 — голый металл, 0,6 — гальванический цинк 8 мкм, 1 — горячий цинк, полимеры, керамика.
+   */
+  cover?: number;
 }
 
 export const MATERIALS = materialsJson as unknown as Record<string, MaterialDef>;

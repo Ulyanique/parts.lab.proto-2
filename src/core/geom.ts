@@ -504,8 +504,10 @@ export function sweepHelix(o: SweepOpts): THREE.BufferGeometry {
 
 export function ensureIndexed(g: THREE.BufferGeometry): THREE.BufferGeometry {
   const out = g.clone();
-  for (const k of Object.keys(out.attributes)) if (!['position', 'normal', 'uv'].includes(k)) out.deleteAttribute(k);
+  for (const k of Object.keys(out.attributes)) if (!['position', 'normal', 'uv', 'surface'].includes(k)) out.deleteAttribute(k);
   if (!out.attributes.uv) out.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(out.attributes.position.count * 2), 2));
+  // код процесса поверхности (src/core/surface.ts): 0 — не задан
+  if (!out.attributes.surface) out.setAttribute('surface', new THREE.Float32BufferAttribute(new Float32Array(out.attributes.position.count), 1));
   if (!out.index) {
     const n = out.attributes.position.count;
     const arr = new Uint32Array(n);

@@ -190,6 +190,11 @@
       "material": "$body",
       "node": {
         "op": "revolve",
+        "surface": {
+          "side": "ground",
+          "end": "turned",
+          "chamfer": "turned"
+        },
         "profile": [
           [
             0,

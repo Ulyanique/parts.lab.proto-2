@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import Module, { type Manifold, type ManifoldToplevel } from 'manifold-3d';
 import { auditMeshData, isClosedSolid } from './topology';
+import { SURFACE_ATTR, triangleCodes, withTriangleCodes } from './surface';
 
 export type BooleanOp = 'union' | 'subtract' | 'intersect';
 
@@ -43,8 +44,12 @@ export function booleanKernelReady(): boolean {
   return wasm !== null;
 }
 
-/** Каналы вершины во входе/выходе ядра: x y z nx ny nz. */
-const NUM_PROP = 6;
+/**
+ * Каналы вершины во входе/выходе ядра: x y z nx ny nz s, где s — код процесса поверхности
+ * (src/core/surface.ts). Внутри исходного треугольника s постоянен, поэтому и у новых вершин
+ * на линии пересечения код точный — каждый треугольник результата наследует код своего операнда.
+ */
+const NUM_PROP = 7;
 /** Восемь ULP Float32 на единичном масштабе (proto-4 `src/engine/boolean/manifold.ts`). */
 const FLOAT32_REL_TOL = 2 ** -20;
 const MAX_TOL_MM = 1e-3;
@@ -52,17 +57,20 @@ const MAX_TOL_MM = 1e-3;
 function toManifold(w: ManifoldToplevel, g: THREE.BufferGeometry, owned: Manifold[], label: string): Manifold {
   const pos = g.getAttribute('position');
   const nor = g.getAttribute('normal');
+  const surf = g.getAttribute(SURFACE_ATTR);
   const nv = pos.count;
   const vp = new Float32Array(nv * NUM_PROP);
   for (let i = 0; i < nv; i++) {
-    vp[i * 6] = pos.getX(i);
-    vp[i * 6 + 1] = pos.getY(i);
-    vp[i * 6 + 2] = pos.getZ(i);
+    const o = i * NUM_PROP;
+    vp[o] = pos.getX(i);
+    vp[o + 1] = pos.getY(i);
+    vp[o + 2] = pos.getZ(i);
     if (nor) {
-      vp[i * 6 + 3] = nor.getX(i);
-      vp[i * 6 + 4] = nor.getY(i);
-      vp[i * 6 + 5] = nor.getZ(i);
+      vp[o + 3] = nor.getX(i);
+      vp[o + 4] = nor.getY(i);
+      vp[o + 5] = nor.getZ(i);
     }
+    if (surf) vp[o + 6] = surf.getX(i);
   }
   const tri = g.index
     ? Uint32Array.from(g.index.array as ArrayLike<number>)
@@ -122,16 +130,18 @@ export function booleanOp(op: BooleanOp, a: THREE.BufferGeometry, bs: THREE.Buff
     }
     const p = new Float32Array(nv * 3);
     const n = new Float32Array(nv * 3);
+    const s = new Float32Array(nv);
     for (let i = 0; i < nv; i++) {
       const o = i * np;
       p[i * 3] = vp[o];
       p[i * 3 + 1] = vp[o + 1];
       p[i * 3 + 2] = vp[o + 2];
-      const s = flip[i] ? -1 : 1;
+      const sign = flip[i] ? -1 : 1;
       const nx = vp[o + 3],
         ny = vp[o + 4],
         nz = vp[o + 5];
-      const l = (Math.hypot(nx, ny, nz) || 1) * s;
+      const l = (Math.hypot(nx, ny, nz) || 1) * sign;
+      s[i] = Math.round(vp[o + 6]);
       n[i * 3] = nx / l;
       n[i * 3 + 1] = ny / l;
       n[i * 3 + 2] = nz / l;
@@ -146,7 +156,15 @@ export function booleanOp(op: BooleanOp, a: THREE.BufferGeometry, bs: THREE.Buff
     g.setAttribute('position', new THREE.BufferAttribute(p, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(n, 3));
     g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(nv * 2), 2));
+    g.setAttribute(SURFACE_ATTR, new THREE.BufferAttribute(s, 1));
     g.setIndex(new THREE.BufferAttribute(tri, 1));
+    // инвариант «один код на треугольник»: если упрощение ядра свело вершины с разными кодами,
+    // треугольник получает код большинства, а вершина раздваивается
+    const codes = triangleCodes(g)!;
+    for (let t = 0; t < codes.length; t++) {
+      const c = codes[t];
+      if (s[tri[3 * t]] !== c || s[tri[3 * t + 1]] !== c || s[tri[3 * t + 2]] !== c) return withTriangleCodes(g, codes);
+    }
     return g;
   } finally {
     for (const s of owned) s.delete();

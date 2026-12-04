@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { bool, evalExpr, num, type Scope, type Val } from './expr';
 import { nodeKey, type GeometryCache } from './geocache';
+import { assignSurface, defaultRules, rulesOf, type SurfaceSpec } from './surface';
 import {
   arcPts, csg, euler, extrude, mergeGeoms, prism, revolve, sweepHelix, thread, transformGeom, volumeOf,
   type Chamfer, type Contour, type ExtrudeShape, type P2, TAU,
@@ -158,7 +159,19 @@ function chamfer(c: unknown, sc: Scope): Chamfer | undefined {
   return { r0: num(o.r0, sc), ang: num(o.ang, sc, 30) };
 }
 
+/**
+ * Узел геометрии с разметкой процессов поверхности (`surface` узла или умолчание операции).
+ * Разметка — в собственных координатах узла, до transform/polar родителя.
+ */
 function buildNode(n: NodeDef, sc: Scope, N: number): THREE.BufferGeometry {
+  const g = buildShape(n, sc, N);
+  const o = n as Dict;
+  const fallback = defaultRules(n.op, n.op === 'thread' && bool(o.internal, sc, false)) ?? { all: 'turned' as const };
+  const clipApothem = n.op === 'prism' ? num(o.s, sc) / 2 : undefined;
+  return assignSurface(g, { rules: rulesOf(o.surface as SurfaceSpec | undefined), fallback, clipApothem });
+}
+
+function buildShape(n: NodeDef, sc: Scope, N: number): THREE.BufferGeometry {
   const o = n as Dict;
   const E = (k: string, fb?: number) => num(o[k], sc, fb);
   switch (n.op) {

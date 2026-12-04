@@ -436,6 +436,7 @@
       "material": "bearing_ring",
       "node": {
         "op": "revolve",
+        "surface": "ground",
         "closed": true,
         "profile": [
           [
@@ -492,6 +493,7 @@
       "material": "bearing_ring",
       "node": {
         "op": "revolve",
+        "surface": "ground",
         "closed": true,
         "profile": [
           [
@@ -611,6 +613,7 @@
       "material": "$cage",
       "node": {
         "op": "subtract",
+        "surface": "stamped",
         "a": {
           "op": "revolve",
           "closed": true,
@@ -696,6 +699,10 @@
       "material": "steel_cage",
       "node": {
         "op": "merge",
+        "surface": {
+          "all": "stamped",
+          "side": "sheared"
+        },
         "children": [
           {
             "op": "revolve",
@@ -758,6 +765,7 @@
       "material": "rubber_nbr",
       "node": {
         "op": "merge",
+        "surface": "molded",
         "children": [
           {
             "op": "revolve",

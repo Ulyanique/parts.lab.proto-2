@@ -242,6 +242,7 @@
         "op": "subtract",
         "a": {
           "op": "revolve",
+          "surface": "forged",
           "profile": [
             [
               0,
@@ -274,6 +275,10 @@
         "b": [
           {
             "op": "prism",
+            "surface": {
+              "all": "forged",
+              "clip": "forged"
+            },
             "n": 6,
             "s": "s",
             "z0": "k-t",
@@ -281,6 +286,7 @@
           },
           {
             "op": "revolve",
+            "surface": "forged",
             "profile": [
               [
                 0,
@@ -305,6 +311,7 @@
       "material": "$body",
       "node": {
         "op": "cylinder",
+        "surface": "drawn",
         "r": "d/2",
         "z0": "-(l-b)",
         "z1": 0

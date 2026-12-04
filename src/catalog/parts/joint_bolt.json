@@ -211,6 +211,11 @@
       "material": "$plate",
       "node": {
         "op": "merge",
+        "surface": {
+          "end": "stamped",
+          "side": "sheared",
+          "chamfer": "sheared"
+        },
         "children": [
           {
             "op": "extrude",

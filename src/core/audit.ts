@@ -6,6 +6,7 @@ import type { PartDef, NodeDef } from './types';
 import { isStandardPitch } from '../utils/threads';
 import { acrossCorners, flatsAcross } from '../utils/iso272';
 import { densityOf } from '../utils/densities';
+import { surfaceSpecErrors } from './surface';
 
 export interface Finding {
   level: 'error' | 'warning';
@@ -54,6 +55,19 @@ function collectOps(node: unknown, op: string, acc: Record<string, unknown>[] = 
   for (const v of Object.values(o)) {
     if (v && typeof v === 'object') collectOps(v, op, acc);
   }
+  return acc;
+}
+
+/** Все узлы геометрии (объекты с `op`) в дереве компонента. */
+function collectNodes(node: unknown, acc: Record<string, unknown>[] = []): Record<string, unknown>[] {
+  if (!node || typeof node !== 'object') return acc;
+  if (Array.isArray(node)) {
+    for (const n of node) collectNodes(n, acc);
+    return acc;
+  }
+  const o = node as Record<string, unknown>;
+  if (typeof o.op === 'string') acc.push(o);
+  for (const [k, v] of Object.entries(o)) if (k !== 'surface' && v && typeof v === 'object') collectNodes(v, acc);
   return acc;
 }
 
@@ -294,6 +308,16 @@ export function auditPart(def: PartDef, opts: AuditOptions = {}): Finding[] {
     }
   }
   for (const c of def.components) {
+    // материал компонента: «$слот» или ключ materials.json; опечатка (например «body» без «$») молча
+    // давала plain_steel в просмотре и плотность по умолчанию в массе
+    if (c.material !== undefined) {
+      const ref = c.material;
+      if (ref.startsWith('$') && !def.materials?.[ref.slice(1)]) {
+        out.push(err(part, 'material-ref', `компонент «${c.name}»: слот материала ${ref} не объявлен`));
+      } else if (!ref.startsWith('$') && mats && !mats[ref]) {
+        out.push(err(part, 'material-missing', `компонент «${c.name}»: материал «${ref}» не объявлен в materials.json${def.materials?.[ref] ? ` (слот — пишется «$${ref}»)` : ''}`));
+      }
+    }
     for (const ref of Object.values(c.materials ?? {})) {
       const key = ref.startsWith('$') ? ref.slice(1) : ref;
       if (ref.startsWith('$') && !def.materials?.[key]) {
@@ -324,6 +348,13 @@ export function auditPart(def: PartDef, opts: AuditOptions = {}): Finding[] {
     if (t.P === undefined) out.push(err(part, 'thread-P', 'узел thread без параметра P (шаг обязателен)'));
     if (typeof t.P === 'number' && t.P <= 0) out.push(err(part, 'thread-P', `шаг резьбы должен быть > 0 (${t.P})`));
 
+  }
+
+  /* ── процессы поверхности (src/core/surface.ts) ── */
+  for (const c of def.components) {
+    for (const n of collectNodes(c.node)) {
+      for (const e of surfaceSpecErrors(n.surface)) out.push(err(part, 'surface', `«${c.name}», узел ${String(n.op)}: surface — ${e}`));
+    }
   }
 
   /* ── ссылки на другие детали ── */

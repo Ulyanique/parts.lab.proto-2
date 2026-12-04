@@ -157,6 +157,11 @@
       "material": "$body",
       "node": {
         "op": "revolve",
+        "surface": {
+          "end": "stamped",
+          "side": "sheared",
+          "chamfer": "sheared"
+        },
         "closed": true,
         "profile": [
           [

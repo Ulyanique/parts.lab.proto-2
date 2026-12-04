@@ -296,9 +296,13 @@
   "components": [
     {
       "name": "Кольцо",
-      "material": "body",
+      "material": "$body",
       "node": {
         "op": "revolve",
+        "surface": {
+          "all": "stamped",
+          "side": "sheared"
+        },
         "angle": 330,
         "profile": [
           [

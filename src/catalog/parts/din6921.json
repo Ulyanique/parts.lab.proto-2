@@ -156,9 +156,10 @@
   "components": [
     {
       "name": "Фланец",
-      "material": "body",
+      "material": "$body",
       "node": {
         "op": "revolve",
+        "surface": "forged",
         "profile": [
           [
             0,
@@ -189,7 +190,7 @@
     },
     {
       "name": "Головка",
-      "material": "body",
+      "material": "$body",
       "node": {
         "op": "prism",
         "n": 6,
@@ -200,7 +201,7 @@
     },
     {
       "name": "Резьба",
-      "material": "body",
+      "material": "$body",
       "node": {
         "op": "thread",
         "d": "d",

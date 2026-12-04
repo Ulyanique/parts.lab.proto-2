@@ -19,6 +19,7 @@ export class Engine {
   composer: EffectComposer;
   gtao: GTAOPass;
   key: THREE.DirectionalLight;
+  top: THREE.DirectionalLight;
   ground: THREE.Mesh;
   root = new THREE.Group(); // CAD (Z вверх) → мир (Y вверх)
   pose = new THREE.Group();
@@ -58,14 +59,20 @@ export class Engine {
     this.holder.add(this.root);
     this.scene.add(this.holder);
 
-    this.key = new THREE.DirectionalLight(0xfff6ec, 1.6);
+    // ключевой тёплый и верхний холодный источники с тенями (proto-3 «Итерация 7», lighting/lights.ts)
+    this.key = new THREE.DirectionalLight(0xfff4e6, 1.5);
     this.key.castShadow = true;
     this.key.shadow.mapSize.set(2048, 2048);
     this.key.shadow.radius = 5;
     this.key.shadow.blurSamples = 16;
-    this.scene.add(this.key, this.key.target);
+    this.top = new THREE.DirectionalLight(0xe8f0ff, 0.5);
+    this.top.castShadow = true;
+    this.top.shadow.mapSize.set(1024, 1024);
+    this.top.shadow.radius = 8;
+    this.top.shadow.blurSamples = 16;
+    this.scene.add(this.key, this.key.target, this.top, this.top.target);
 
-    const gm = new THREE.ShadowMaterial({ opacity: 0.22, color: 0x1a1d22 });
+    const gm = new THREE.ShadowMaterial({ opacity: 0.32, color: 0x1a1d22 });
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), gm);
     this.ground.rotation.x = -Math.PI / 2;
     this.ground.receiveShadow = true;
@@ -192,15 +199,17 @@ export class Engine {
     const gsz = R * 40;
     this.ground.scale.set(gsz, gsz, 1);
     this.ground.position.set(0, 0.001 * R, 0);
-    const L = this.key;
-    L.position.set(this.center.x - R * 2.2, this.center.y + R * 3.4, this.center.z + R * 2.6);
-    L.target.position.copy(this.center);
-    const sc = L.shadow.camera;
-    sc.left = -R * 1.8; sc.right = R * 1.8; sc.top = R * 1.8; sc.bottom = -R * 1.8;
-    sc.near = R * 0.5; sc.far = R * 9;
-    sc.updateProjectionMatrix();
-    L.shadow.bias = -0.0002;
-    L.shadow.normalBias = R * 0.004;
+    this.key.position.set(this.center.x - R * 2.2, this.center.y + R * 3.4, this.center.z + R * 2.6);
+    this.top.position.set(this.center.x - R * 0.6, this.center.y + R * 5, this.center.z - R * 0.4);
+    for (const L of [this.key, this.top]) {
+      L.target.position.copy(this.center);
+      const sc = L.shadow.camera;
+      sc.left = -R * 1.8; sc.right = R * 1.8; sc.top = R * 1.8; sc.bottom = -R * 1.8;
+      sc.near = R * 0.5; sc.far = R * 9;
+      sc.updateProjectionMatrix();
+      L.shadow.bias = -0.0002;
+      L.shadow.normalBias = R * 0.004;
+    }
     this.camera.near = R * 0.05;
     this.camera.far = R * 60;
     this.camera.updateProjectionMatrix();

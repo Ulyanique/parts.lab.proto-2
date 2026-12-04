@@ -130,7 +130,7 @@
   "components": [
     {
       "name": "Шпилька",
-      "material": "body",
+      "material": "$body",
       "node": {
         "op": "thread",
         "d": "d",

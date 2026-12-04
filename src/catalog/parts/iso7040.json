@@ -265,6 +265,7 @@
           "b": [
             {
               "op": "revolve",
+              "surface": "forged",
               "profile": [
                 [
                   0,
@@ -354,6 +355,7 @@
       "material": "$insert",
       "node": {
         "op": "revolve",
+        "surface": "molded",
         "closed": true,
         "profile": [
           [

@@ -354,6 +354,7 @@
       "material": "$body",
       "node": {
         "op": "cylinder",
+        "surface": "drawn",
         "r": "d/2",
         "z0": "-(l-b)",
         "z1": 0
