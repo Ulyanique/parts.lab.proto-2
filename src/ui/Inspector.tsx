@@ -270,6 +270,17 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
                   {def.checked.source && def.checked.source !== '—' ? ` · ${def.checked.source}` : ''}
                 </div>
               )}
+              {(() => {
+                // вариант со своей сверкой (patch по другому стандарту) — показываем, когда он выбран
+                const vs = states.find((s) => s.def.type === 'variant');
+                const v = vs ? def.variants?.find((x) => x.id === vs.value) : undefined;
+                if (!v?.checked) return null;
+                return (
+                  <div className="mt-1 text-[10px] leading-snug text-neutral-400">
+                    {v.id}: сверено {v.checked.date.split('-').reverse().join('.')} · {v.checked.source}
+                  </div>
+                );
+              })()}
             </div>
 
             {part && (

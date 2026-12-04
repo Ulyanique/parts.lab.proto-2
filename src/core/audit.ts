@@ -261,6 +261,20 @@ export function auditPart(def: PartDef, opts: AuditOptions = {}): Finding[] {
   if (variantParam && !variants.length) out.push(err(part, 'param-variant', 'параметр type: "variant" без списка variants'));
   for (const v of variants) {
     if (!stands.some((s) => s.code === v.id)) out.push(warn(part, 'variant-standard', `вариант «${v.id}» отсутствует в standards`));
+    const vc = v.checked;
+    if (vc) {
+      if (!vc.source || !vc.source.trim()) out.push(err(part, 'checked-source', `вариант «${v.id}»: checked.source обязателен (издание стандарта)`));
+      if (!ISO_DATE.test(vc.date ?? '')) out.push(err(part, 'checked-date', `вариант «${v.id}»: checked.date должен быть в формате YYYY-MM-DD`));
+      else if (vc.date > today) out.push(err(part, 'checked-date', `вариант «${v.id}»: checked.date (${vc.date}) в будущем`));
+    }
+    // строки patch должны существовать в таблице — иначе правка молча не применяется
+    for (const key of Object.keys(v.patch ?? {})) {
+      if (def.table && !(key in def.table)) out.push(err(part, 'variant-patch', `вариант «${v.id}»: строки «${key}» нет в таблице`));
+      for (const col of Object.keys(v.patch![key])) {
+        const first = def.table ? Object.values(def.table)[0] : undefined;
+        if (first && !(col in first)) out.push(err(part, 'variant-patch', `вариант «${v.id}», ${key}: колонки «${col}» нет в таблице`));
+      }
+    }
   }
   for (const p of params) {
     if (p.type === 'series') {

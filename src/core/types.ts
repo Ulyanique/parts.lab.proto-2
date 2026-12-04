@@ -34,6 +34,8 @@ export interface VariantDef {
   patch?: Record<string, Record<string, number>>;
   /** постоянные, добавляемые в область вычислений */
   consts?: Record<string, number | string>;
+  /** сверка `patch` с изданием стандарта этого варианта (как `PartDef.checked`) */
+  checked?: CheckedRef;
 }
 
 export interface DimDef { id: string; label: string; unit?: string; desc?: string }
