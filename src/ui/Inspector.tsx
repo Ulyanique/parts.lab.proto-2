@@ -4,7 +4,7 @@ import { MATERIALS } from '@/catalog';
 import type { BomItem, BuiltPart, ParamState, PartDef } from '@/core/types';
 import type { Val } from '@/core/expr';
 import type { PartPreset } from '@/utils/presets';
-import { fmtNum } from '@/i18n';
+import { fmtNum, t } from '@/i18n';
 import { copyText } from '@/utils/clipboard';
 
 type Tab = 'params' | 'dims' | 'bom' | 'json';
@@ -14,21 +14,9 @@ export type ExportKind = 'stl' | 'stla' | 'obj' | 'glb' | '3mf' | 'step' | 'png'
 
 interface ExportFormat { kind: ExportKind; label: string; hint: string }
 
-const EXPORT_PRIMARY: ExportFormat[] = [
-  { kind: 'stl', label: 'STL', hint: 'Бинарный STL · мм, Z вверх' },
-  { kind: '3mf', label: '3MF', hint: '3MF для слайсеров · мм, цвета материалов' },
-  { kind: 'step', label: 'STEP', hint: 'STEP AP203 · тесселированное B-rep тело, мм' },
-  { kind: 'glb', label: 'GLB', hint: 'glTF 2.0 · PBR-материалы, метры, Y вверх' },
-  { kind: 'png', label: 'PNG', hint: 'Снимок вьюпорта' },
-];
-
-const EXPORT_MORE: ExportFormat[] = [
-  { kind: 'stla', label: 'STL ASCII', hint: 'Текстовый STL — читаемый, удобен для diff' },
-  { kind: 'obj', label: 'OBJ', hint: 'Wavefront OBJ + MTL · мм, Z вверх' },
-  { kind: 'report', label: 'Отчёт', hint: 'Отчёт JSON: параметры, размеры, масса, BOM' },
-  { kind: 'csv', label: 'BOM CSV', hint: 'Спецификация для Excel / LibreOffice' },
-  { kind: 'json', label: 'Описание', hint: 'Исходное JSON-описание детали (PartDef)' },
-];
+const fmt = (kind: ExportKind): ExportFormat => ({ kind, ...t.inspector.exports[kind] });
+const EXPORT_PRIMARY: ExportFormat[] = (['stl', '3mf', 'step', 'glb', 'png'] as const).map(fmt);
+const EXPORT_MORE: ExportFormat[] = (['stla', 'obj', 'report', 'csv', 'json'] as const).map(fmt);
 
 interface Props {
   def: PartDef;
@@ -108,7 +96,9 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
   useEffect(() => { setDraft(JSON.stringify(def, null, 2)); setJsonErr(null); }, [def]);
 
   const size = useMemo(() => (part ? bbox(part) : null), [part]);
-  const tabs: [Tab, string][] = [['params', 'Параметры'], ['dims', 'Размеры'], ['bom', 'Состав'], ['json', 'JSON']];
+  const L = t.inspector;
+  const tabs: [Tab, string][] = (['params', 'dims', 'bom', 'json'] as const).map((id) => [id, L.tabs[id]]);
+  const date = (iso: string) => iso.split('-').reverse().join('.');
 
   return (
     <aside className="flex h-full min-h-0 flex-col border-l border-line bg-panel">
@@ -120,7 +110,7 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
 
       <div
         role="tablist"
-        aria-label="Разделы детали"
+        aria-label={L.tabsLabel}
         className="flex shrink-0 border-b border-line"
         onKeyDown={(e) => {
           // WAI-ARIA Tabs: стрелки / Home / End переключают вкладки
@@ -162,7 +152,7 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
                   onClick={() => setPresetsOpen((v) => !v)}
                   className="flex h-control flex-1 items-center justify-between font-mono text-[10px] uppercase tracking-[0.12em] text-ink-muted hover:text-ink-strong"
                 >
-                  <span>Пресеты{presets.length > 0 ? ` (${presets.length})` : ''}</span>
+                  <span>{L.presets(presets.length)}</span>
                   <span>{presetsOpen ? '▾' : '▸'}</span>
                 </button>
                 {hasCustomParams && (
@@ -170,18 +160,18 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
                     type="button"
                     onClick={onResetParams}
                     className="h-control font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted underline-offset-2 hover:text-ink-strong hover:underline"
-                    title="Сбросить параметры и материалы"
+                    title={L.resetHint}
                   >
-                    Сброс
+                    {L.reset}
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={async () => setLinkState((await copyText(location.href)) ? 'ok' : 'fail')}
                   className="h-control font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted underline-offset-2 hover:text-ink-strong hover:underline"
-                  title="Скопировать ссылку на эту конфигурацию (деталь, параметры, материалы)"
+                  title={L.linkHint}
                 >
-                  <span aria-live="polite">{linkState === 'ok' ? 'Скопировано' : linkState === 'fail' ? 'Не удалось' : 'Ссылка'}</span>
+                  <span aria-live="polite">{linkState === 'ok' ? L.linkOk : linkState === 'fail' ? L.linkFail : L.link}</span>
                 </button>
               </div>
               {presetsOpen && (
@@ -190,15 +180,16 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
                     <input
                       value={presetName}
                       onChange={(e) => setPresetName(e.target.value)}
-                      placeholder="Название..."
-                      aria-label="Название пресета"
+                      placeholder={L.presetPlaceholder}
+                      aria-label={L.presetName}
                       className="h-field min-w-0 flex-1 border border-line-strong px-2 text-xs outline-none focus:border-focus"
                     />
                     <button
+                      type="button"
                       onClick={() => { if (presetName.trim()) { onSavePreset(presetName); setPresetName(''); } }}
                       className="h-control border border-ink-strong px-2.5 font-mono text-[10px] uppercase tracking-[0.1em] hover:bg-ink-strong hover:text-panel"
                     >
-                      Сохр.
+                      {L.presetSave}
                     </button>
                   </div>
                   {presets.length > 0 && (
@@ -206,7 +197,7 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
                       {presets.map((p) => (
                         <span key={p.name} className="inline-flex items-center border border-line-strong bg-bg text-[11px]">
                           <button type="button" onClick={() => onLoadPreset(p)} className="h-control px-2 hover:bg-line">{p.name}</button>
-                          <button type="button" onClick={() => onDeletePreset(p.name)} className="h-control border-l border-line-strong px-1.5 text-ink-muted hover:bg-danger/10 hover:text-danger" title="Удалить" aria-label={`Удалить пресет «${p.name}»`}>×</button>
+                          <button type="button" onClick={() => onDeletePreset(p.name)} className="h-control border-l border-line-strong px-1.5 text-ink-muted hover:bg-danger/10 hover:text-danger" title={L.remove} aria-label={L.presetDelete(p.name)}>×</button>
                         </span>
                       ))}
                     </div>
@@ -263,7 +254,7 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
             })}
 
             <div className="border-t border-line pt-4">
-              <Label>Стандарты</Label>
+              <Label>{L.standards}</Label>
               <ul className="space-y-1.5">
                 {def.standards.map((s) => (
                   <li key={s.code} className="flex items-start gap-2">
@@ -275,10 +266,10 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
                   </li>
                 ))}
               </ul>
-              <div className="mt-2 text-[10px] text-ink-faint">= идентичен · ≈ близкий аналог · осн. — основной в каталоге</div>
+              <div className="mt-2 text-[10px] text-ink-faint">{L.standardsLegend}</div>
               {def.checked && (
                 <div className="mt-1.5 border-t border-line pt-1.5 text-[10px] leading-snug text-ink-faint">
-                  Сверено {def.checked.date.split('-').reverse().join('.')}
+                  {L.checked(date(def.checked.date))}
                   {def.checked.source && def.checked.source !== '—' ? ` · ${def.checked.source}` : ''}
                 </div>
               )}
@@ -289,7 +280,7 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
                 if (!v?.checked) return null;
                 return (
                   <div className="mt-1 text-[10px] leading-snug text-ink-faint">
-                    {v.id}: сверено {v.checked.date.split('-').reverse().join('.')} · {v.checked.source}
+                    {L.variantChecked(v.id, date(v.checked.date), v.checked.source)}
                   </div>
                 );
               })()}
@@ -297,22 +288,22 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
 
             {part && (
               <div className="border-t border-line pt-4">
-                <Label>Расчёт по геометрии</Label>
+                <Label>{L.computed}</Label>
                 <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 font-mono text-[12px]">
-                  <dt className="text-ink-muted">Масса</dt>
-                  <dd className="text-right">{part.mass >= 1000 ? `${num(part.mass / 1000, 3)} кг` : `${num(part.mass, 2)} г`}</dd>
-                  <dt className="text-ink-muted">Объём</dt>
-                  <dd className="text-right">{num(part.volume / 1000, 3)} см³</dd>
-                  <dt className="text-ink-muted">Габариты</dt>
-                  <dd className="text-right">{size ? `${num(size.x, 2)} × ${num(size.y, 2)} × ${num(size.z, 2)} мм` : '—'}</dd>
-                  <dt className="text-ink-muted">Тел</dt>
+                  <dt className="text-ink-muted">{L.mass}</dt>
+                  <dd className="text-right">{part.mass >= 1000 ? `${num(part.mass / 1000, 3)} ${L.kg}` : `${num(part.mass, 2)} ${L.g}`}</dd>
+                  <dt className="text-ink-muted">{L.volume}</dt>
+                  <dd className="text-right">{num(part.volume / 1000, 3)} {L.cm3}</dd>
+                  <dt className="text-ink-muted">{L.size}</dt>
+                  <dd className="text-right">{size ? `${num(size.x, 2)} × ${num(size.y, 2)} × ${num(size.z, 2)} ${L.mm}` : '—'}</dd>
+                  <dt className="text-ink-muted">{L.bodies}</dt>
                   <dd className="text-right">{part.meshes.length}</dd>
                 </dl>
               </div>
             )}
             {def.notes && (
               <div className="border-t border-line pt-4">
-                <Label>Примечания</Label>
+                <Label>{L.notes}</Label>
                 <ul className="space-y-1 text-[11px] leading-snug text-ink-muted">
                   {def.notes.map((n, i) => <li key={i}>— {n}</li>)}
                 </ul>
@@ -335,7 +326,7 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
               </tbody>
             </table>
             <p className="mt-4 text-[10.5px] leading-snug text-ink-faint">
-              Значения — из таблицы стандарта (номинал / среднее значение поля допуска). Геометрия строится по ним без упрощений профиля.
+              {L.dimsNote}
             </p>
           </div>
         )}
@@ -345,15 +336,15 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
             <table className="w-full text-[12px]">
               <thead>
                 <tr className="border-b border-line-strong font-mono text-[9.5px] uppercase tracking-[0.12em] text-ink-muted">
-                  <th className="pb-1.5 text-left font-normal">Позиция</th>
-                  <th className="pb-1.5 pr-2 text-right font-normal">Шт</th>
-                  <th className="pb-1.5 text-right font-normal">г</th>
+                  <th className="pb-1.5 text-left font-normal">{L.bomItem}</th>
+                  <th className="pb-1.5 pr-2 text-right font-normal">{L.bomQty}</th>
+                  <th className="pb-1.5 text-right font-normal">{L.bomMass}</th>
                 </tr>
               </thead>
               <tbody>{part.bom.children?.map((c, i) => <Bom key={i} item={c} />) ?? <Bom item={part.bom} />}</tbody>
               <tfoot>
                 <tr className="font-mono">
-                  <td className="pt-2 text-ink-muted" colSpan={2}>Итого</td>
+                  <td className="pt-2 text-ink-muted" colSpan={2}>{L.bomTotal}</td>
                   <td className="pt-2 text-right">{num(part.mass, 2)}</td>
                 </tr>
               </tfoot>
@@ -364,20 +355,21 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
         {tab === 'json' && (
           <div className="flex h-full flex-col px-4 py-4">
             <p className="mb-2 text-[10.5px] leading-snug text-ink-muted">
-              Деталь целиком описана JSON: параметры, таблицы стандарта, формулы и дерево операций. Правьте и применяйте — геометрия пересоберётся.
+              {L.jsonNote}
             </p>
             <textarea
               value={draft}
+              aria-label={L.jsonEditor}
               spellCheck={false}
               onChange={(e) => setDraft(e.target.value)}
               className="min-h-[300px] w-full flex-1 resize-none border border-line-strong bg-bg p-2.5 font-mono text-[10.5px] leading-[1.5] outline-none focus:border-focus"
             />
             {jsonErr && <div className="mt-2 break-words font-mono text-[10.5px] text-danger">{jsonErr}</div>}
             <div className="mt-2 flex gap-1.5">
-              <button className="h-control flex-1 border border-ink-strong bg-ink-strong font-mono text-[10px] uppercase tracking-[0.12em] text-panel hover:bg-ink" onClick={() => void onApplyJson(draft).then(setJsonErr)}>Применить</button>
-              <button className="h-control flex-1 border border-line-strong font-mono text-[10px] uppercase tracking-[0.12em] hover:border-ink-strong" onClick={() => { onReset(); setJsonErr(null); }}>Сбросить</button>
+              <button type="button" className="h-control flex-1 border border-ink-strong bg-ink-strong font-mono text-[10px] uppercase tracking-[0.12em] text-panel hover:bg-ink" onClick={() => void onApplyJson(draft).then(setJsonErr)}>{L.apply}</button>
+              <button type="button" className="h-control flex-1 border border-line-strong font-mono text-[10px] uppercase tracking-[0.12em] hover:border-ink-strong" onClick={() => { onReset(); setJsonErr(null); }}>{L.resetJson}</button>
               <label className="flex h-control flex-1 cursor-pointer items-center justify-center border border-line-strong font-mono text-[10px] uppercase tracking-[0.12em] hover:border-ink-strong">
-                Загрузить
+                {L.load}
                 <input
                   type="file" accept="application/json,.json" className="hidden"
                   onChange={async (e) => {
@@ -396,7 +388,7 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
       </div>
 
       <div className="shrink-0 border-t border-line px-4 pb-4 pt-3">
-        <Label>Экспорт модели · мм</Label>
+        <Label>{L.exportTitle}</Label>
         <div className="grid grid-cols-5 gap-1.5">
           {EXPORT_PRIMARY.map((f) => <ExportButton key={f.kind} f={f} part={part} exporting={exporting} onExport={onExport} />)}
         </div>
@@ -407,14 +399,14 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
           onClick={() => setExportMore((v) => !v)}
           className="mt-2 inline-flex h-control items-center font-mono text-[10px] uppercase tracking-[0.12em] text-ink-muted hover:text-ink-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
         >
-          {exportMore ? '− Скрыть форматы' : '+ Ещё форматы'}
+          {exportMore ? L.exportLess : L.exportMore}
         </button>
         {exportMore && (
           <div id="export-more" className="mt-1.5 grid grid-cols-3 gap-1.5">
             {EXPORT_MORE.map((f) => <ExportButton key={f.kind} f={f} part={part} exporting={exporting} onExport={onExport} />)}
           </div>
         )}
-        <div className="mt-2 text-[10px] leading-snug text-ink-faint">STL/3MF/STEP/OBJ — мм, Z вверх · GLB — метры, Y вверх · полигональная сетка</div>
+        <div className="mt-2 text-[10px] leading-snug text-ink-faint">{L.exportNote}</div>
       </div>
     </aside>
   );
@@ -426,7 +418,7 @@ function ExportButton({ f, part, exporting, onExport }: { f: ExportFormat; part:
     <button
       type="button"
       title={f.hint}
-      aria-label={`${f.label} — ${f.hint}`}
+      aria-label={t.inspector.exportFormat(f.label, f.hint)}
       aria-busy={busy}
       disabled={!part || exporting !== null}
       onClick={() => onExport(f.kind)}

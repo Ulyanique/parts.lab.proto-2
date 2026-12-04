@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { t } from '@/i18n';
 
 interface Props {
   children: ReactNode;
@@ -46,21 +47,21 @@ export class ErrorBoundary extends Component<Props, State> {
         className={`flex h-full w-full flex-col items-center justify-center gap-3 bg-panel p-6 text-center text-ink-strong ${this.props.compact ? '' : 'min-h-screen'}`}
       >
         <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-faint">
-          {this.props.scope ?? 'Ошибка'}
+          {this.props.scope ?? t.errors.title}
         </div>
-        <div className="max-w-md text-[13px] font-medium">Что-то пошло не так при отображении.</div>
+        <div className="max-w-md text-[13px] font-medium">{t.errors.message}</div>
         <pre className="max-h-32 max-w-md overflow-auto whitespace-pre-wrap break-words border border-line p-2 text-left font-mono text-[11px] text-danger">
           {error.message}
         </pre>
         <div className="flex flex-wrap justify-center gap-2">
           <button type="button" className={btn} onClick={this.retry}>
-            Повторить
+            {t.errors.retry}
           </button>
           <button type="button" className={btn} onClick={this.resetLink}>
-            Сбросить ссылку
+            {t.errors.resetLink}
           </button>
           <button type="button" className={btn} onClick={() => location.reload()}>
-            Перезагрузить
+            {t.errors.reload}
           </button>
         </div>
       </div>

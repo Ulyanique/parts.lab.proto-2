@@ -202,7 +202,7 @@ export default function App() {
       }
       const list: PartDef[] = Array.isArray(parsed) ? parsed : [parsed];
       for (const p of list) {
-        if (!p.id || !p.name || !Array.isArray(p.components) || !Array.isArray(p.standards)) throw new Error('Нужны поля id, name, standards[], components[]');
+        if (!p.id || !p.name || !Array.isArray(p.components) || !Array.isArray(p.standards)) throw new Error(t.errors.jsonFields);
       }
       const next = [...catalog];
       for (const p of list) {
@@ -254,7 +254,7 @@ export default function App() {
         case 'json': saveBlob(new Blob([JSON.stringify(def, null, 2)], { type: 'application/json' }), `${def.id}.json`); break;
       }
     } catch (e) {
-      setError(`Экспорт ${kind.toUpperCase()}: ${(e as Error).message}`);
+      setError(t.errors.export(kind.toUpperCase(), (e as Error).message));
     } finally {
       setTimeout(() => setExporting(null), 300);
     }
@@ -266,7 +266,7 @@ export default function App() {
         <Sidebar themePref={themePref} onThemePref={setThemePref} catalog={catalog} sel={def.id} onSel={(id) => { setSel(id); setPanels({ left: false, right: false }); }} query={query} onQuery={setQuery} />
       </div>
       <main className="relative min-h-0 min-w-0">
-        <ErrorBoundary scope="3D-вид" compact>
+        <ErrorBoundary scope={t.errors.scopeViewport} compact>
           <Viewport theme={theme} part={part} busy={busy} error={error} ms={ms} onEngine={(e) => (engine.current = e)} />
         </ErrorBoundary>
         <div className="absolute right-3 top-3 z-20 hidden gap-1.5 max-lg:flex">
@@ -275,7 +275,7 @@ export default function App() {
         </div>
       </main>
       <div id="panel-part" className={`max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-30 max-lg:w-[320px] max-lg:shadow-xl ${panels.right ? '' : 'max-lg:hidden'} min-h-0`}>
-        <ErrorBoundary scope="Инспектор" compact>
+        <ErrorBoundary scope={t.errors.scopeInspector} compact>
         <Inspector
           def={def} states={states} part={part} mats={matSel ?? {}}
           onParam={onParam} onMat={onMat} onApplyJson={onApplyJson} onReset={onReset}
