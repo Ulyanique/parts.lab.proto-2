@@ -79,6 +79,13 @@ const KNOWN_OPEN: { id: string; component: string; why: string }[] = [
   { id: 'iso10642', component: 'Головка', why: 'CSG head seam' },
   { id: 'iso4762', component: 'Головка', why: 'CSG head seam' },
   { id: 'iso7380', component: 'Головка', why: 'CSG head seam' },
+  { id: 'din963', component: 'Головка', why: 'CSG head seam (slot cut on cylindrical head)' },
+  { id: 'din965', component: 'Головка', why: 'CSG head seam (slot cut on countersunk head)' },
+  // Шлицевые винты DIN 963/965: наружная резьба с шейкой, cone-clip seam.
+  { id: 'din963', component: 'Резьба', why: 'chamfer cone-clip seam' },
+  { id: 'din965', component: 'Резьба', why: 'chamfer cone-clip seam' },
+  // Гайка DIN 934: внутренняя резьба, как у гаек iso4032/iso4035.
+  { id: 'din934', component: 'Гайка', why: 'internal thread through-hole terminus' },
   // Сепараторы подшипников: сложная звёздная топология с сквозными отверстиями.
   { id: 'iso104_511xx', component: 'Сепаратор', why: 'separator star topology' },
   { id: 'iso15_6xxx', component: 'Сепаратор', why: 'separator star topology' },
