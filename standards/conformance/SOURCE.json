@@ -1,0 +1,21 @@
+{
+  "schema": "labs.conformance-source/1",
+  "repository": "https://github.com/Ulyanique/parts.lab.proto-4",
+  "revision": "a1a6d4668c688c0874d8d1493fd3bcc6149daebe",
+  "branch": "arena/7dce8045-parts-lab-proto-4",
+  "date": "2026-12-04",
+  "license": "MIT, Ulyanique (proto-4 LICENSE; proto-3 attribution in material-v1/LICENSE.proto3)",
+  "copiedUnchanged": true,
+  "files": {
+    "standards/conformance/material-v1/LICENSE.proto3": "3790c984056e0a04fb0200b007ff96af74fdd16dbb157d45806ab426eac5d896",
+    "standards/conformance/material-v1/README.md": "999141f3bf8840c10301dca69cf64d5bafeab4f24cb9829e270ce694ab788c1c",
+    "standards/conformance/material-v1/parts3-zinc.json": "265955a3df5b7920ce0efd8b71b5093cd31b013b6c5e39d9b96321d87e3f5f14",
+    "standards/conformance/material-v1/provenance.json": "343ca50e9ca85865f2910d6971661d300f3f7268ae2cf9a7952c4b25880bc9ac",
+    "standards/conformance/material-v1/suite.json": "21da1a649b6c3de12a792a9253f2495a05217f4308592ce0fcf0012063530634",
+    "standards/conformance/part-link-v1/README.md": "1ffce0f555314eb049ac55b9b1ee8f7afeec935963779a78c9bc437ea856064e",
+    "standards/conformance/part-link-v1/provenance.json": "e1f0231f6f77febeb0cb3583fe09fd2eef193bc025eb81d68bf950fa83cc2ff6",
+    "standards/conformance/part-link-v1/suite.json": "694d9b2f002b9df60afb959a801869baefe6b599d6e15a5d3a93c56de9ed4276",
+    "standards/schemas/lab-material.schema.json": "aab2cadc69281feed7e0547b6dc89214f05a2f356ff884b67ef107009249e731"
+  },
+  "note": "Fixtures are data only. Byte-identical copies; tests/conformance.test.ts verifies these hashes so a local edit cannot silently change the suites. lab-material.schema.json = proto-4 standards/schemas/material.schema.json = proto-3 standards/schemas/lab-material.schema.json@f9537fa (sha256 aab2cadc…)."
+}

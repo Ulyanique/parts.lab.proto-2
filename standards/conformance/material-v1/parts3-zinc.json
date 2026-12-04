@@ -1,0 +1,41 @@
+{
+  "schema": "lab.material/1",
+  "id": "zinc",
+  "name": "Сталь, цинк Zn (белый)",
+  "source": {
+    "project": "parts-3",
+    "revision": "f9537fa61b17c107b2efb9100ec9921b524256ed"
+  },
+  "appearance": {
+    "baseColor": "#bdc5cd",
+    "metalness": 1,
+    "roughness": 0.3,
+    "clearcoat": 0.12,
+    "clearcoatRoughness": 0.35
+  },
+  "engineering": {
+    "densityKgM3": 7850
+  },
+  "native": {
+    "dialect": "parts-lab.proto-3/material",
+    "version": 1,
+    "document": {
+      "name": "Сталь, цинк Zn (белый)",
+      "density": 7850,
+      "color": "#bdc5cd",
+      "metalness": 1,
+      "roughness": 0.3,
+      "clearcoat": 0.12,
+      "clearcoatRoughness": 0.35,
+      "micro": {
+        "scale": 22,
+        "bump": 0.004,
+        "rough": 0.1,
+        "mottle": 3.08,
+        "mottleAmp": 0.045,
+        "tint": 0.035
+      },
+      "cover": 0.6
+    }
+  }
+}

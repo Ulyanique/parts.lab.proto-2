@@ -34,6 +34,8 @@ export interface VariantDef {
   patch?: Record<string, Record<string, number>>;
   /** постоянные, добавляемые в область вычислений */
   consts?: Record<string, number | string>;
+  /** сверка `patch` с изданием стандарта этого варианта (как `PartDef.checked`) */
+  checked?: CheckedRef;
 }
 
 export interface DimDef { id: string; label: string; unit?: string; desc?: string }
@@ -106,7 +108,10 @@ export interface BomItem {
   designation?: string;
   standard?: string;
   qty: number;
+  /** отображаемое имя материала */
   material?: string;
+  /** ключ материала в src/catalog/materials.json (для плотности и экспорта) */
+  materialId?: string;
   mass: number; // г, суммарно по qty
   children?: BomItem[];
 }
@@ -132,6 +137,7 @@ export interface ParamState {
 
 export interface Registry {
   part(id: string): PartDef | undefined;
+  /** плотность материала, кг/м³ */
   density(matId: string): number;
   materialName(matId: string): string;
 }

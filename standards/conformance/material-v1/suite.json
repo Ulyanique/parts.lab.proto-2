@@ -1,0 +1,485 @@
+{
+  "schema": "labs.material-conformance/1",
+  "cases": [
+    {
+      "id": "native4-real",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"zinc_yellow\",\"name\":\"Сталь, цинк жёлтый (хромат)\",\"source\":{\"project\":\"parts-4\"},\"appearance\":{\"baseColor\":\"#cdb56e\",\"metalness\":1.0,\"roughness\":0.27,\"clearcoat\":0.2,\"clearcoatRoughness\":0.3,\"iridescence\":0.5,\"iridescenceIOR\":1.5,\"iridescenceThicknessNm\":[300,420]},\"engineering\":{\"densityKgM3\":7850},\"native\":{\"dialect\":\"parts-lab.proto-4/material\",\"version\":1,\"document\":{\"name\":\"Сталь, цинк жёлтый (хромат)\",\"family\":\"Сталь с покрытием\",\"color\":\"#cdb56e\",\"metalness\":1.0,\"roughness\":0.27,\"density\":7850,\"micro\":{\"scale\":22,\"bump\":0.004,\"rough\":0.08,\"mottle\":2.42,\"mottleAmp\":0.054,\"tint\":0.05},\"clearcoat\":0.2,\"clearcoatRoughness\":0.3,\"iridescence\":0.5,\"iridescenceIOR\":1.5,\"iridescenceThickness\":[300,420],\"cover\":0.6}}}",
+      "expected": {
+        "schema": true,
+        "archive4": true,
+        "native4": true,
+        "import3": true
+      },
+      "scope": "capability",
+      "note": "Existing proto-4 example; foreign import in proto-3 retains source but loses native application."
+    },
+    {
+      "id": "native3-real",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"zinc\",\"name\":\"Сталь, цинк Zn (белый)\",\"source\":{\"project\":\"parts-3\",\"revision\":\"f9537fa61b17c107b2efb9100ec9921b524256ed\"},\"appearance\":{\"baseColor\":\"#bdc5cd\",\"metalness\":1,\"roughness\":0.3,\"clearcoat\":0.12,\"clearcoatRoughness\":0.35},\"engineering\":{\"densityKgM3\":7850},\"native\":{\"dialect\":\"parts-lab.proto-3/material\",\"version\":1,\"document\":{\"name\":\"Сталь, цинк Zn (белый)\",\"density\":7850,\"color\":\"#bdc5cd\",\"metalness\":1,\"roughness\":0.3,\"clearcoat\":0.12,\"clearcoatRoughness\":0.35,\"micro\":{\"scale\":22,\"bump\":0.004,\"rough\":0.1,\"mottle\":3.08,\"mottleAmp\":0.045,\"tint\":0.035},\"cover\":0.6}}}",
+      "expected": {
+        "schema": true,
+        "archive4": true,
+        "native4": false,
+        "import3": true
+      },
+      "scope": "capability",
+      "note": "Actual toLabMaterial(zinc) output at pinned proto-3 SHA; proto-4 archives, never unpacks foreign native."
+    },
+    {
+      "id": "native3-uv",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"zinc\",\"name\":\"Сталь, цинк Zn (белый)\",\"source\":{\"project\":\"parts-3\",\"revision\":\"f9537fa61b17c107b2efb9100ec9921b524256ed\"},\"appearance\":{\"baseColor\":\"#bdc5cd\",\"metalness\":1,\"roughness\":0.3,\"clearcoat\":0.12,\"clearcoatRoughness\":0.35},\"engineering\":{\"densityKgM3\":7850},\"native\":{\"dialect\":\"parts-lab.proto-3/material\",\"version\":1,\"document\":{\"name\":\"Сталь, цинк Zn (белый)\",\"density\":7850,\"color\":\"#bdc5cd\",\"metalness\":1,\"roughness\":0.3,\"clearcoat\":0.12,\"clearcoatRoughness\":0.35,\"micro\":{\"scale\":22,\"bump\":0.004,\"rough\":0.1,\"mottle\":3.08,\"mottleAmp\":0.045,\"tint\":0.035},\"cover\":0.6,\"uv\":\"turned\"}}}",
+      "expected": {
+        "schema": true,
+        "archive4": true,
+        "native4": false,
+        "import3": true
+      },
+      "scope": "capability",
+      "note": "Proto-3 UV hint is retained, not interpreted in proto-4."
+    },
+    {
+      "id": "appearance-only",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"portable\",\"name\":\"Portable only\",\"source\":{\"project\":\"conformance\"},\"appearance\":{\"baseColor\":\"#123456\",\"metalness\":0,\"roughness\":0.5}}",
+      "expected": {
+        "schema": true,
+        "archive4": true,
+        "native4": false,
+        "import3": true
+      },
+      "scope": "capability",
+      "note": "No density invented."
+    },
+    {
+      "id": "appearance-density",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"portable\",\"name\":\"Portable only\",\"source\":{\"project\":\"conformance\"},\"appearance\":{\"baseColor\":\"#123456\",\"metalness\":0,\"roughness\":0.5},\"engineering\":{\"densityKgM3\":7850}}",
+      "expected": {
+        "schema": true,
+        "archive4": true,
+        "native4": false,
+        "import3": true
+      },
+      "scope": "capability",
+      "note": ""
+    },
+    {
+      "id": "opaque-graph",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"graph\",\"name\":\"Opaque graph\",\"source\":{\"project\":\"conformance\"},\"native\":{\"dialect\":\"procmat/graph\",\"version\":1,\"document\":{\"schema\":\"procmat/1\",\"nodes\":[]}}}",
+      "expected": {
+        "schema": true,
+        "archive4": true,
+        "native4": false,
+        "import3": false
+      },
+      "scope": "capability",
+      "note": "Envelope archival is not application or graph compilation."
+    },
+    {
+      "id": "graph-with-appearance",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"graph\",\"name\":\"Opaque graph\",\"source\":{\"project\":\"conformance\"},\"native\":{\"dialect\":\"procmat/graph\",\"version\":1,\"document\":{\"schema\":\"procmat/1\",\"nodes\":[]}},\"appearance\":{\"baseColor\":\"#123456\",\"metalness\":0,\"roughness\":0.5}}",
+      "expected": {
+        "schema": true,
+        "archive4": true,
+        "native4": false,
+        "import3": true
+      },
+      "scope": "capability",
+      "note": "Proto-3 imports portable PBR only; no graph evaluation."
+    },
+    {
+      "id": "schema-version",
+      "text": "{\"schema\":\"lab.material/2\",\"id\":\"portable\",\"name\":\"Portable only\",\"source\":{\"project\":\"conformance\"},\"appearance\":{\"baseColor\":\"#123456\",\"metalness\":0,\"roughness\":0.5}}",
+      "expected": {
+        "schema": false,
+        "archive4": false,
+        "native4": false,
+        "import3": false
+      },
+      "scope": "agreement",
+      "note": ""
+    },
+    {
+      "id": "invalid-id",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"has spaces\",\"name\":\"Portable only\",\"source\":{\"project\":\"conformance\"},\"appearance\":{\"baseColor\":\"#123456\",\"metalness\":0,\"roughness\":0.5}}",
+      "expected": {
+        "schema": false,
+        "archive4": false,
+        "native4": false,
+        "import3": false
+      },
+      "scope": "agreement",
+      "note": ""
+    },
+    {
+      "id": "empty-name",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"portable\",\"name\":\"\",\"source\":{\"project\":\"conformance\"},\"appearance\":{\"baseColor\":\"#123456\",\"metalness\":0,\"roughness\":0.5}}",
+      "expected": {
+        "schema": false,
+        "archive4": false,
+        "native4": false,
+        "import3": false
+      },
+      "scope": "agreement",
+      "note": ""
+    },
+    {
+      "id": "bad-source-sha",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"portable\",\"name\":\"Portable only\",\"source\":{\"project\":\"conformance\",\"revision\":\"latest\"},\"appearance\":{\"baseColor\":\"#123456\",\"metalness\":0,\"roughness\":0.5}}",
+      "expected": {
+        "schema": false,
+        "archive4": false,
+        "native4": false,
+        "import3": false
+      },
+      "scope": "agreement",
+      "note": ""
+    },
+    {
+      "id": "unknown-top-level",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"portable\",\"name\":\"Portable only\",\"source\":{\"project\":\"conformance\"},\"appearance\":{\"baseColor\":\"#123456\",\"metalness\":0,\"roughness\":0.5},\"extra\":true}",
+      "expected": {
+        "schema": false,
+        "archive4": false,
+        "native4": false,
+        "import3": false
+      },
+      "scope": "agreement",
+      "note": ""
+    },
+    {
+      "id": "bad-color",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"portable\",\"name\":\"Portable only\",\"source\":{\"project\":\"conformance\"},\"appearance\":{\"baseColor\":\"red\",\"metalness\":0,\"roughness\":0.5}}",
+      "expected": {
+        "schema": false,
+        "archive4": false,
+        "native4": false,
+        "import3": false
+      },
+      "scope": "agreement",
+      "note": ""
+    },
+    {
+      "id": "metalness-range",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"portable\",\"name\":\"Portable only\",\"source\":{\"project\":\"conformance\"},\"appearance\":{\"baseColor\":\"#123456\",\"metalness\":1.01,\"roughness\":0.5}}",
+      "expected": {
+        "schema": false,
+        "archive4": false,
+        "native4": false,
+        "import3": false
+      },
+      "scope": "agreement",
+      "note": ""
+    },
+    {
+      "id": "roughness-negative",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"portable\",\"name\":\"Portable only\",\"source\":{\"project\":\"conformance\"},\"appearance\":{\"baseColor\":\"#123456\",\"metalness\":0,\"roughness\":-0.1}}",
+      "expected": {
+        "schema": false,
+        "archive4": false,
+        "native4": false,
+        "import3": false
+      },
+      "scope": "agreement",
+      "note": ""
+    },
+    {
+      "id": "ior-range",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"portable\",\"name\":\"Portable only\",\"source\":{\"project\":\"conformance\"},\"appearance\":{\"baseColor\":\"#123456\",\"metalness\":0,\"roughness\":0.5,\"iridescenceIOR\":0.9}}",
+      "expected": {
+        "schema": false,
+        "archive4": false,
+        "native4": false,
+        "import3": false
+      },
+      "scope": "agreement",
+      "note": ""
+    },
+    {
+      "id": "film-length",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"portable\",\"name\":\"Portable only\",\"source\":{\"project\":\"conformance\"},\"appearance\":{\"baseColor\":\"#123456\",\"metalness\":0,\"roughness\":0.5,\"iridescenceThicknessNm\":[100]}}",
+      "expected": {
+        "schema": false,
+        "archive4": false,
+        "native4": false,
+        "import3": false
+      },
+      "scope": "agreement",
+      "note": ""
+    },
+    {
+      "id": "film-negative",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"portable\",\"name\":\"Portable only\",\"source\":{\"project\":\"conformance\"},\"appearance\":{\"baseColor\":\"#123456\",\"metalness\":0,\"roughness\":0.5,\"iridescenceThicknessNm\":[-1,20]}}",
+      "expected": {
+        "schema": false,
+        "archive4": false,
+        "native4": false,
+        "import3": false
+      },
+      "scope": "agreement",
+      "note": ""
+    },
+    {
+      "id": "density-negative",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"portable\",\"name\":\"Portable only\",\"source\":{\"project\":\"conformance\"},\"appearance\":{\"baseColor\":\"#123456\",\"metalness\":0,\"roughness\":0.5},\"engineering\":{\"densityKgM3\":-1}}",
+      "expected": {
+        "schema": false,
+        "archive4": false,
+        "native4": false,
+        "import3": false
+      },
+      "scope": "agreement",
+      "note": ""
+    },
+    {
+      "id": "density-unlabelled",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"portable\",\"name\":\"Portable only\",\"source\":{\"project\":\"conformance\"},\"appearance\":{\"baseColor\":\"#123456\",\"metalness\":0,\"roughness\":0.5},\"engineering\":{\"density\":7.85}}",
+      "expected": {
+        "schema": false,
+        "archive4": false,
+        "native4": false,
+        "import3": false
+      },
+      "scope": "agreement",
+      "note": ""
+    },
+    {
+      "id": "source-extra",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"portable\",\"name\":\"Portable only\",\"source\":{\"project\":\"conformance\",\"extra\":true},\"appearance\":{\"baseColor\":\"#123456\",\"metalness\":0,\"roughness\":0.5}}",
+      "expected": {
+        "schema": false,
+        "archive4": false,
+        "native4": false,
+        "import3": false
+      },
+      "scope": "agreement",
+      "note": ""
+    },
+    {
+      "id": "no-content",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"portable\",\"name\":\"Portable only\",\"source\":{\"project\":\"conformance\"}}",
+      "expected": {
+        "schema": false,
+        "archive4": false,
+        "native4": false,
+        "import3": false
+      },
+      "scope": "agreement",
+      "note": ""
+    },
+    {
+      "id": "unknown-dialect",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"graph\",\"name\":\"Opaque graph\",\"source\":{\"project\":\"conformance\"},\"native\":{\"dialect\":\"unknown/guess\",\"version\":1,\"document\":{\"schema\":\"procmat/1\",\"nodes\":[]}}}",
+      "expected": {
+        "schema": false,
+        "archive4": false,
+        "native4": false,
+        "import3": false
+      },
+      "scope": "agreement",
+      "note": ""
+    },
+    {
+      "id": "native-version",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"graph\",\"name\":\"Opaque graph\",\"source\":{\"project\":\"conformance\"},\"native\":{\"dialect\":\"procmat/graph\",\"version\":2,\"document\":{\"schema\":\"procmat/1\",\"nodes\":[]}}}",
+      "expected": {
+        "schema": false,
+        "archive4": false,
+        "native4": false,
+        "import3": false
+      },
+      "scope": "agreement",
+      "note": ""
+    },
+    {
+      "id": "native3-extra-field",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"zinc\",\"name\":\"Сталь, цинк Zn (белый)\",\"source\":{\"project\":\"parts-3\",\"revision\":\"f9537fa61b17c107b2efb9100ec9921b524256ed\"},\"appearance\":{\"baseColor\":\"#bdc5cd\",\"metalness\":1,\"roughness\":0.3,\"clearcoat\":0.12,\"clearcoatRoughness\":0.35},\"engineering\":{\"densityKgM3\":7850},\"native\":{\"dialect\":\"parts-lab.proto-3/material\",\"version\":1,\"document\":{\"name\":\"Сталь, цинк Zn (белый)\",\"density\":7850,\"color\":\"#bdc5cd\",\"metalness\":1,\"roughness\":0.3,\"clearcoat\":0.12,\"clearcoatRoughness\":0.35,\"micro\":{\"scale\":22,\"bump\":0.004,\"rough\":0.1,\"mottle\":3.08,\"mottleAmp\":0.045,\"tint\":0.035},\"cover\":0.6,\"extra\":true}}}",
+      "expected": {
+        "schema": false,
+        "archive4": false,
+        "native4": false,
+        "import3": false
+      },
+      "scope": "agreement",
+      "note": ""
+    },
+    {
+      "id": "native4-extra-field",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"zinc_yellow\",\"name\":\"Сталь, цинк жёлтый (хромат)\",\"source\":{\"project\":\"parts-4\"},\"appearance\":{\"baseColor\":\"#cdb56e\",\"metalness\":1.0,\"roughness\":0.27,\"clearcoat\":0.2,\"clearcoatRoughness\":0.3,\"iridescence\":0.5,\"iridescenceIOR\":1.5,\"iridescenceThicknessNm\":[300,420]},\"engineering\":{\"densityKgM3\":7850},\"native\":{\"dialect\":\"parts-lab.proto-4/material\",\"version\":1,\"document\":{\"name\":\"Сталь, цинк жёлтый (хромат)\",\"family\":\"Сталь с покрытием\",\"color\":\"#cdb56e\",\"metalness\":1.0,\"roughness\":0.27,\"density\":7850,\"micro\":{\"scale\":22,\"bump\":0.004,\"rough\":0.08,\"mottle\":2.42,\"mottleAmp\":0.054,\"tint\":0.05},\"clearcoat\":0.2,\"clearcoatRoughness\":0.3,\"iridescence\":0.5,\"iridescenceIOR\":1.5,\"iridescenceThickness\":[300,420],\"cover\":0.6,\"extra\":true}}}",
+      "expected": {
+        "schema": false,
+        "archive4": false,
+        "native4": false,
+        "import3": true
+      },
+      "scope": "divergence",
+      "note": "Peer import API treats foreign native as opaque and does not enforce the matching JSON Schema conditional."
+    },
+    {
+      "id": "film-reversed",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"portable\",\"name\":\"Portable only\",\"source\":{\"project\":\"conformance\"},\"appearance\":{\"baseColor\":\"#123456\",\"metalness\":0,\"roughness\":0.5,\"iridescenceThicknessNm\":[420,300]}}",
+      "expected": {
+        "schema": true,
+        "archive4": false,
+        "native4": false,
+        "import3": false
+      },
+      "scope": "semantic",
+      "note": "Ordering is a runtime semantic gate, not expressed by Draft-07 schema."
+    },
+    {
+      "id": "native4-density-conflict",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"zinc_yellow\",\"name\":\"Сталь, цинк жёлтый (хромат)\",\"source\":{\"project\":\"parts-4\"},\"appearance\":{\"baseColor\":\"#cdb56e\",\"metalness\":1.0,\"roughness\":0.27,\"clearcoat\":0.2,\"clearcoatRoughness\":0.3,\"iridescence\":0.5,\"iridescenceIOR\":1.5,\"iridescenceThicknessNm\":[300,420]},\"engineering\":{\"densityKgM3\":7.85},\"native\":{\"dialect\":\"parts-lab.proto-4/material\",\"version\":1,\"document\":{\"name\":\"Сталь, цинк жёлтый (хромат)\",\"family\":\"Сталь с покрытием\",\"color\":\"#cdb56e\",\"metalness\":1.0,\"roughness\":0.27,\"density\":7850,\"micro\":{\"scale\":22,\"bump\":0.004,\"rough\":0.08,\"mottle\":2.42,\"mottleAmp\":0.054,\"tint\":0.05},\"clearcoat\":0.2,\"clearcoatRoughness\":0.3,\"iridescence\":0.5,\"iridescenceIOR\":1.5,\"iridescenceThickness\":[300,420],\"cover\":0.6}}}",
+      "expected": {
+        "schema": true,
+        "archive4": true,
+        "native4": false,
+        "import3": true
+      },
+      "scope": "divergence",
+      "note": "Archive accepts structure; native4 adapter rejects contradictory metadata. Peer portable import does not check foreign native consistency."
+    },
+    {
+      "id": "native4-name-conflict",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"zinc_yellow\",\"name\":\"Different\",\"source\":{\"project\":\"parts-4\"},\"appearance\":{\"baseColor\":\"#cdb56e\",\"metalness\":1.0,\"roughness\":0.27,\"clearcoat\":0.2,\"clearcoatRoughness\":0.3,\"iridescence\":0.5,\"iridescenceIOR\":1.5,\"iridescenceThicknessNm\":[300,420]},\"engineering\":{\"densityKgM3\":7850},\"native\":{\"dialect\":\"parts-lab.proto-4/material\",\"version\":1,\"document\":{\"name\":\"Сталь, цинк жёлтый (хромат)\",\"family\":\"Сталь с покрытием\",\"color\":\"#cdb56e\",\"metalness\":1.0,\"roughness\":0.27,\"density\":7850,\"micro\":{\"scale\":22,\"bump\":0.004,\"rough\":0.08,\"mottle\":2.42,\"mottleAmp\":0.054,\"tint\":0.05},\"clearcoat\":0.2,\"clearcoatRoughness\":0.3,\"iridescence\":0.5,\"iridescenceIOR\":1.5,\"iridescenceThickness\":[300,420],\"cover\":0.6}}}",
+      "expected": {
+        "schema": true,
+        "archive4": true,
+        "native4": false,
+        "import3": true
+      },
+      "scope": "divergence",
+      "note": "Archive accepts structure; native4 adapter rejects contradictory metadata. Peer portable import does not check foreign native consistency."
+    },
+    {
+      "id": "native4-coat-conflict",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"zinc_yellow\",\"name\":\"Сталь, цинк жёлтый (хромат)\",\"source\":{\"project\":\"parts-4\"},\"appearance\":{\"baseColor\":\"#cdb56e\",\"metalness\":1.0,\"roughness\":0.27,\"clearcoat\":0.99,\"clearcoatRoughness\":0.3,\"iridescence\":0.5,\"iridescenceIOR\":1.5,\"iridescenceThicknessNm\":[300,420]},\"engineering\":{\"densityKgM3\":7850},\"native\":{\"dialect\":\"parts-lab.proto-4/material\",\"version\":1,\"document\":{\"name\":\"Сталь, цинк жёлтый (хромат)\",\"family\":\"Сталь с покрытием\",\"color\":\"#cdb56e\",\"metalness\":1.0,\"roughness\":0.27,\"density\":7850,\"micro\":{\"scale\":22,\"bump\":0.004,\"rough\":0.08,\"mottle\":2.42,\"mottleAmp\":0.054,\"tint\":0.05},\"clearcoat\":0.2,\"clearcoatRoughness\":0.3,\"iridescence\":0.5,\"iridescenceIOR\":1.5,\"iridescenceThickness\":[300,420],\"cover\":0.6}}}",
+      "expected": {
+        "schema": true,
+        "archive4": true,
+        "native4": false,
+        "import3": true
+      },
+      "scope": "divergence",
+      "note": "Archive accepts structure; native4 adapter rejects contradictory metadata. Peer portable import does not check foreign native consistency."
+    },
+    {
+      "id": "native3-density-conflict",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"zinc\",\"name\":\"Сталь, цинк Zn (белый)\",\"source\":{\"project\":\"parts-3\",\"revision\":\"f9537fa61b17c107b2efb9100ec9921b524256ed\"},\"appearance\":{\"baseColor\":\"#bdc5cd\",\"metalness\":1,\"roughness\":0.3,\"clearcoat\":0.12,\"clearcoatRoughness\":0.35},\"engineering\":{\"densityKgM3\":7.85},\"native\":{\"dialect\":\"parts-lab.proto-3/material\",\"version\":1,\"document\":{\"name\":\"Сталь, цинк Zn (белый)\",\"density\":7850,\"color\":\"#bdc5cd\",\"metalness\":1,\"roughness\":0.3,\"clearcoat\":0.12,\"clearcoatRoughness\":0.35,\"micro\":{\"scale\":22,\"bump\":0.004,\"rough\":0.1,\"mottle\":3.08,\"mottleAmp\":0.045,\"tint\":0.035},\"cover\":0.6}}}",
+      "expected": {
+        "schema": true,
+        "archive4": true,
+        "native4": false,
+        "import3": false
+      },
+      "scope": "semantic",
+      "note": "Proto-4 archives valid envelope; proto-3 native adaptation rejects mismatch."
+    },
+    {
+      "id": "native3-coat-conflict",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"zinc\",\"name\":\"Сталь, цинк Zn (белый)\",\"source\":{\"project\":\"parts-3\",\"revision\":\"f9537fa61b17c107b2efb9100ec9921b524256ed\"},\"appearance\":{\"baseColor\":\"#bdc5cd\",\"metalness\":1,\"roughness\":0.3,\"clearcoat\":0.99,\"clearcoatRoughness\":0.35},\"engineering\":{\"densityKgM3\":7850},\"native\":{\"dialect\":\"parts-lab.proto-3/material\",\"version\":1,\"document\":{\"name\":\"Сталь, цинк Zn (белый)\",\"density\":7850,\"color\":\"#bdc5cd\",\"metalness\":1,\"roughness\":0.3,\"clearcoat\":0.12,\"clearcoatRoughness\":0.35,\"micro\":{\"scale\":22,\"bump\":0.004,\"rough\":0.1,\"mottle\":3.08,\"mottleAmp\":0.045,\"tint\":0.035},\"cover\":0.6}}}",
+      "expected": {
+        "schema": true,
+        "archive4": true,
+        "native4": false,
+        "import3": true
+      },
+      "scope": "divergence",
+      "note": "Known peer gap: optional PBR consistency not compared by pinned native3 adapter. Do not treat successful import as validated parity."
+    },
+    {
+      "id": "native3-missing-portable",
+      "text": "{\"schema\":\"lab.material/1\",\"id\":\"zinc\",\"name\":\"Сталь, цинк Zn (белый)\",\"source\":{\"project\":\"parts-3\",\"revision\":\"f9537fa61b17c107b2efb9100ec9921b524256ed\"},\"native\":{\"dialect\":\"parts-lab.proto-3/material\",\"version\":1,\"document\":{\"name\":\"Сталь, цинк Zn (белый)\",\"density\":7850,\"color\":\"#bdc5cd\",\"metalness\":1,\"roughness\":0.3,\"clearcoat\":0.12,\"clearcoatRoughness\":0.35,\"micro\":{\"scale\":22,\"bump\":0.004,\"rough\":0.1,\"mottle\":3.08,\"mottleAmp\":0.045,\"tint\":0.035},\"cover\":0.6}}}",
+      "expected": {
+        "schema": false,
+        "archive4": false,
+        "native4": false,
+        "import3": true
+      },
+      "scope": "divergence",
+      "note": "Known peer gap: native3 API permits missing portable sections required by its own schema."
+    },
+    {
+      "id": "invalid-json",
+      "text": "{",
+      "expected": {
+        "schema": false,
+        "archive4": false,
+        "native4": false,
+        "import3": false
+      },
+      "scope": "security",
+      "note": "Schema alone is not the bounded runtime parser."
+    },
+    {
+      "id": "unsafe-proto",
+      "text": "{\"schema\": \"lab.material/1\", \"id\": \"graph\", \"name\": \"Opaque graph\", \"source\": {\"project\": \"conformance\"}, \"native\": {\"dialect\": \"procmat/graph\", \"version\": 1, \"document\": {\"schema\": \"procmat/1\", \"__proto__\": {\"polluted\": true}}}}",
+      "expected": {
+        "schema": true,
+        "archive4": false,
+        "native4": false,
+        "import3": false
+      },
+      "scope": "security",
+      "note": "Schema alone is not the bounded runtime parser."
+    },
+    {
+      "id": "nonfinite",
+      "text": "{\"schema\": \"lab.material/1\", \"id\": \"graph\", \"name\": \"Opaque graph\", \"source\": {\"project\": \"conformance\"}, \"native\": {\"dialect\": \"procmat/graph\", \"version\": 1, \"document\": {\"schema\": \"procmat/1\", \"value\": 1e999}}}",
+      "expected": {
+        "schema": true,
+        "archive4": false,
+        "native4": false,
+        "import3": false
+      },
+      "scope": "security",
+      "note": "Schema alone is not the bounded runtime parser."
+    },
+    {
+      "id": "budget-bytes",
+      "recipe": "bytes",
+      "expected": {
+        "schema": true,
+        "archive4": false,
+        "native4": false,
+        "import3": false
+      },
+      "scope": "security",
+      "note": "Generated bounded stress input; schema alone has no import budget."
+    },
+    {
+      "id": "budget-depth",
+      "recipe": "depth",
+      "expected": {
+        "schema": true,
+        "archive4": false,
+        "native4": false,
+        "import3": false
+      },
+      "scope": "security",
+      "note": "Generated bounded stress input; schema alone has no import budget."
+    },
+    {
+      "id": "budget-items",
+      "recipe": "items",
+      "expected": {
+        "schema": true,
+        "archive4": false,
+        "native4": false,
+        "import3": false
+      },
+      "scope": "security",
+      "note": "Generated bounded stress input; schema alone has no import budget."
+    },
+    {
+      "id": "budget-utf8",
+      "recipe": "utf8",
+      "expected": {
+        "schema": true,
+        "archive4": false,
+        "native4": false,
+        "import3": false
+      },
+      "scope": "security",
+      "note": "UTF8 bytes exceed 500KB despite fewer than 500000 JS characters."
+    }
+  ]
+}

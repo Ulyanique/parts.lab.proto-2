@@ -1,0 +1,452 @@
+{
+  "schema": "labs.part-link-cases/1",
+  "meaning": "Local proto-4 catalog migration expectations, not peer semantic parity or adoption.",
+  "cases": [
+    {
+      "id": "empty",
+      "hash": "",
+      "search": "",
+      "expected": null,
+      "note": ""
+    },
+    {
+      "id": "query-default",
+      "hash": "",
+      "search": "?part=iso4017",
+      "expected": {
+        "partId": "iso4017",
+        "values": {},
+        "slots": {}
+      },
+      "note": ""
+    },
+    {
+      "id": "query-typed",
+      "hash": "",
+      "search": "?part=iso4017&p.size=M12&p.l=60&p.hand=-1&m.main=black_oxide",
+      "expected": {
+        "partId": "iso4017",
+        "values": {
+          "iso4017": {
+            "size": "M12",
+            "l": 60,
+            "hand": -1
+          }
+        },
+        "slots": {
+          "iso4017": {
+            "main": "black_oxide"
+          }
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "hash-default",
+      "hash": "#iso4017",
+      "search": "",
+      "expected": {
+        "partId": "iso4017",
+        "values": {},
+        "slots": {}
+      },
+      "note": ""
+    },
+    {
+      "id": "hash-flat",
+      "hash": "#iso4017?size=M12&l=60&hand=-1",
+      "search": "",
+      "expected": {
+        "partId": "iso4017",
+        "values": {
+          "iso4017": {
+            "size": "M12",
+            "l": 60,
+            "hand": -1
+          }
+        },
+        "slots": {}
+      },
+      "note": ""
+    },
+    {
+      "id": "hash-m-underscore",
+      "hash": "#iso4017?m_main=black_oxide",
+      "search": "",
+      "expected": {
+        "partId": "iso4017",
+        "values": {},
+        "slots": {
+          "iso4017": {
+            "main": "black_oxide"
+          }
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "hash-m-dot",
+      "hash": "#iso4017?m.main=black_oxide",
+      "search": "",
+      "expected": {
+        "partId": "iso4017",
+        "values": {},
+        "slots": {
+          "iso4017": {
+            "main": "black_oxide"
+          }
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "hash-material-legacy",
+      "hash": "#iso4017?material=black_oxide",
+      "search": "",
+      "expected": {
+        "partId": "iso4017",
+        "values": {},
+        "slots": {
+          "iso4017": {
+            "main": "black_oxide"
+          }
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "hash-direct-slot",
+      "hash": "#iso4017?main=black_oxide",
+      "search": "",
+      "expected": {
+        "partId": "iso4017",
+        "values": {},
+        "slots": {
+          "iso4017": {
+            "main": "black_oxide"
+          }
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "hash-slot-precedence",
+      "hash": "#iso4017?material=zinc_yellow&main=stainless_a2&m_main=black_oxide",
+      "search": "",
+      "expected": {
+        "partId": "iso4017",
+        "values": {},
+        "slots": {
+          "iso4017": {
+            "main": "black_oxide"
+          }
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "no-alloy-guess",
+      "hash": "#iso4017?finish=a2&material=zinc",
+      "search": "",
+      "expected": {
+        "partId": "iso4017",
+        "values": {},
+        "slots": {}
+      },
+      "note": "Foreign parameter/material IDs are not silently translated."
+    },
+    {
+      "id": "hash-authoritative",
+      "hash": "#iso7089?size=M12",
+      "search": "?part=iso4017&p.l=80&m.main=black_oxide",
+      "expected": {
+        "partId": "iso7089",
+        "values": {
+          "iso7089": {
+            "size": "M12"
+          }
+        },
+        "slots": {}
+      },
+      "note": ""
+    },
+    {
+      "id": "unknown-hash-no-query-fallback",
+      "hash": "#unknown",
+      "search": "?part=iso4017",
+      "expected": null,
+      "note": ""
+    },
+    {
+      "id": "malformed-hash-no-query-fallback",
+      "hash": "#%ZZ",
+      "search": "?part=iso4017",
+      "expected": null,
+      "note": ""
+    },
+    {
+      "id": "empty-hash-query",
+      "hash": "#",
+      "search": "?part=iso4017&p.l=60",
+      "expected": {
+        "partId": "iso4017",
+        "values": {
+          "iso4017": {
+            "l": 60
+          }
+        },
+        "slots": {}
+      },
+      "note": ""
+    },
+    {
+      "id": "encoded-id",
+      "hash": "#%69so4017",
+      "search": "",
+      "expected": {
+        "partId": "iso4017",
+        "values": {},
+        "slots": {}
+      },
+      "note": ""
+    },
+    {
+      "id": "hash-id-plus-not-space",
+      "hash": "#iso+4017",
+      "search": "",
+      "expected": null,
+      "note": ""
+    },
+    {
+      "id": "unknown-query",
+      "hash": "",
+      "search": "?part=unknown",
+      "expected": null,
+      "note": ""
+    },
+    {
+      "id": "query-without-id",
+      "hash": "",
+      "search": "?p.l=80",
+      "expected": null,
+      "note": ""
+    },
+    {
+      "id": "query-first-id",
+      "hash": "",
+      "search": "?part=iso7089&part=iso4017",
+      "expected": {
+        "partId": "iso7089",
+        "values": {},
+        "slots": {}
+      },
+      "note": ""
+    },
+    {
+      "id": "hash-last-param",
+      "hash": "#iso4017?size=M12&size=M16",
+      "search": "",
+      "expected": {
+        "partId": "iso4017",
+        "values": {
+          "iso4017": {
+            "size": "M16"
+          }
+        },
+        "slots": {}
+      },
+      "note": ""
+    },
+    {
+      "id": "query-last-param",
+      "hash": "",
+      "search": "?part=iso4017&p.l=50&p.l=60",
+      "expected": {
+        "partId": "iso4017",
+        "values": {
+          "iso4017": {
+            "l": 60
+          }
+        },
+        "slots": {}
+      },
+      "note": ""
+    },
+    {
+      "id": "ignore-unknown",
+      "hash": "#iso4017?unknown=123&quality=fine&lang=en",
+      "search": "",
+      "expected": {
+        "partId": "iso4017",
+        "values": {},
+        "slots": {}
+      },
+      "note": ""
+    },
+    {
+      "id": "ignore-invalid-options",
+      "hash": "#iso4017?size=not-a-size&hand=no&std=xyz",
+      "search": "",
+      "expected": {
+        "partId": "iso4017",
+        "values": {},
+        "slots": {}
+      },
+      "note": ""
+    },
+    {
+      "id": "ignore-nonfinite",
+      "hash": "#iso4017?l=Infinity&hand=NaN",
+      "search": "",
+      "expected": {
+        "partId": "iso4017",
+        "values": {},
+        "slots": {}
+      },
+      "note": ""
+    },
+    {
+      "id": "empty-values",
+      "hash": "#iso4017?size=&l=&m_main=",
+      "search": "",
+      "expected": {
+        "partId": "iso4017",
+        "values": {},
+        "slots": {}
+      },
+      "note": ""
+    },
+    {
+      "id": "numeric-nearest-form",
+      "hash": "#iso4017?l=41",
+      "search": "",
+      "expected": {
+        "partId": "iso4017",
+        "values": {
+          "iso4017": {
+            "l": 40
+          }
+        },
+        "slots": {}
+      },
+      "note": ""
+    },
+    {
+      "id": "numeric-max-form",
+      "hash": "#iso4017?l=100000000000",
+      "search": "",
+      "expected": {
+        "partId": "iso4017",
+        "values": {
+          "iso4017": {
+            "l": 150
+          }
+        },
+        "slots": {}
+      },
+      "note": "M10 table-dependent upper length; follows local form resolver."
+    },
+    {
+      "id": "invalid-slot",
+      "hash": "#iso4017?m_main=brass",
+      "search": "",
+      "expected": {
+        "partId": "iso4017",
+        "values": {},
+        "slots": {}
+      },
+      "note": ""
+    },
+    {
+      "id": "encoded-slot",
+      "hash": "#iso4017?m_main=black%5Foxide",
+      "search": "",
+      "expected": {
+        "partId": "iso4017",
+        "values": {},
+        "slots": {
+          "iso4017": {
+            "main": "black_oxide"
+          }
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "no-double-decoding",
+      "hash": "#iso4017?size=%254D12",
+      "search": "",
+      "expected": {
+        "partId": "iso4017",
+        "values": {},
+        "slots": {}
+      },
+      "note": ""
+    },
+    {
+      "id": "unsafe-part",
+      "hash": "#constructor",
+      "search": "",
+      "expected": null,
+      "note": ""
+    },
+    {
+      "id": "unsafe-query-part",
+      "hash": "",
+      "search": "?part=__proto__",
+      "expected": null,
+      "note": ""
+    },
+    {
+      "id": "unsafe-keys",
+      "hash": "#iso4017?__proto__=x&constructor=x&prototype=x&m___proto__=x",
+      "search": "",
+      "expected": {
+        "partId": "iso4017",
+        "values": {},
+        "slots": {}
+      },
+      "note": ""
+    },
+    {
+      "id": "unsafe-query-keys",
+      "hash": "",
+      "search": "?part=iso4017&p.__proto__=x&p.constructor=x&m.prototype=x",
+      "expected": {
+        "partId": "iso4017",
+        "values": {},
+        "slots": {}
+      },
+      "note": ""
+    },
+    {
+      "id": "query-does-not-read-flat",
+      "hash": "",
+      "search": "?part=iso4017&l=80&material=black_oxide",
+      "expected": {
+        "partId": "iso4017",
+        "values": {},
+        "slots": {}
+      },
+      "note": ""
+    },
+    {
+      "id": "hash-does-not-read-p-dot",
+      "hash": "#iso4017?p.l=80",
+      "search": "",
+      "expected": {
+        "partId": "iso4017",
+        "values": {},
+        "slots": {}
+      },
+      "note": ""
+    },
+    {
+      "id": "no-hash-anchor-fallback",
+      "hash": "#help",
+      "search": "?part=iso4017",
+      "expected": null,
+      "note": ""
+    }
+  ]
+}

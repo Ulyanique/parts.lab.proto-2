@@ -1,0 +1,19 @@
+{
+  "schema": "labs.tool-source/1",
+  "tool": "labs.sync-plan/1",
+  "repository": "https://github.com/Ulyanique/parts.lab.proto-4",
+  "revision": "a1a6d4668c688c0874d8d1493fd3bcc6149daebe",
+  "branch": "arena/7dce8045-parts-lab-proto-4",
+  "date": "2026-12-04",
+  "license": "MIT, Ulyanique (proto-4 LICENSE, sha256 3790c984056e0a04fb0200b007ff96af74fdd16dbb157d45806ab426eac5d896)",
+  "copiedUnchanged": true,
+  "verifiedAgainstUpstream": "2026-12-04: each file fetched from the revision above via the GitHub contents API; sha256 equal at the same path.",
+  "files": {
+    "scripts/labs/files.mjs": "891fcedf9eeac2f1dba8fc1d8a8a6c37143312b21a94c080062d20b2d0e07cc6",
+    "scripts/labs/sync-plan.mjs": "6d34f86b3defef3aff440b0b34ab686ecaa008a7056c0a3135a1fd13607cdffd",
+    "scripts/labs/sync-plan.test.mjs": "a96b84b9aba38d6efd84935805075335a515a09e8e1f7505142c2f4c2c903931",
+    "scripts/plan-labs-sync.mjs": "e33a79e0a1d2e4b7b46dfa8a8ed37a2d26b7df4a9706ab8cc60886ab7f35052f",
+    "scripts/check-labs-docs.mjs": "f6e035ef11b0d6e9e958347f2a484e252b320f58c00d6feea63c4f6a4caf8b0b"
+  },
+  "note": "Byte-identical copies. scripts/labs/source.test.mjs (part of npm run labs:test, hence verify) checks these hashes, so a local edit must either go upstream first or update this file with a reason. Local-only additions (this file, source.test.mjs) are not part of the upstream tool."
+}

@@ -1,13 +1,22 @@
 import { makeRegistry } from '@/catalog';
-import { buildPart } from './build';
+import { buildPart, buildPartCached } from './build';
+import { createGeometryCache } from './geocache';
+import { checkInputLimits } from './limits';
+import type { Registry } from './types';
 import type { Val } from './expr';
 import type { PartDef } from './types';
+
+/** Протокол воркера: инициализация каталогом один раз, затем запросы сборки. */
+
+export interface WorkerInit {
+  type: 'init';
+  catalog: PartDef[];
+}
 
 export interface WorkerReq {
   reqId: number;
   def: PartDef;
   input: Record<string, Val>;
-  catalog: PartDef[];
   matSel: Record<string, string>;
 }
 
@@ -17,6 +26,8 @@ export interface SerializedMesh {
   material: string;
   pos: Float32Array;
   nor: Float32Array | null;
+  /** код процесса поверхности по вершинам (src/core/surface.ts) */
+  surf: Float32Array | null;
   idx: Uint16Array | Uint32Array | null;
   matrix: number[];
   volume: number;
@@ -45,22 +56,57 @@ export interface WorkerErr {
   error: string;
 }
 
-self.onmessage = (e: MessageEvent<WorkerReq>) => {
-  const { reqId, def, input, catalog, matSel } = e.data;
+/** Каталог и registry, переданные один раз при инициализации. */
+let reg: Registry | null = null;
+let catalog: PartDef[] = [];
+/** Кэш геометрии узлов на всю сессию воркера: смена материала/класса/допуска не пересобирает CSG и резьбу. */
+const geoCache = createGeometryCache();
+
+function ensureInit(): Registry {
+  if (!reg) {
+    reg = makeRegistry(catalog);
+  }
+  return reg;
+}
+
+/**
+ * Обработчик сообщений воркера. Вынесена в отдельную функцию, чтобы
+ * протокол можно было тестировать без реального Web Worker (Node).
+ * `post` — функция отправки ответа (postMessage в реальном воркере).
+ */
+export function handleWorkerMessage(
+  data: WorkerInit | WorkerReq,
+  post: (msg: WorkerRes | WorkerErr, transfer?: Transferable[]) => void,
+): void {
+  if ((data as WorkerInit).type === 'init') {
+    catalog = (data as WorkerInit).catalog;
+    reg = makeRegistry(catalog);
+    geoCache.clear();
+    return;
+  }
+  const { reqId, def, input, matSel } = data as WorkerReq;
   try {
+    // Defense-in-depth: лимиты входа — даже если главный поток пропустил
+    // проверку, воркер не должен генерировать геометрию для заведомо
+    // патологического ввода.
+    const limitErrs = checkInputLimits([def]);
+    if (limitErrs.length > 0) {
+      throw new Error(limitErrs.map((x) => `${x.code}: ${x.message}`).join('; '));
+    }
     const t0 = performance.now();
-    const reg = makeRegistry(catalog);
-    const built = buildPart(def, input, reg, matSel);
+    const built = buildPartCached(def, input, ensureInit(), matSel, geoCache);
     const ms = Math.round(performance.now() - t0);
 
     const transfer: Transferable[] = [];
     const meshes: SerializedMesh[] = built.meshes.map((m) => {
       const posAttr = m.geometry.getAttribute('position');
       const norAttr = m.geometry.getAttribute('normal');
+      const surfAttr = m.geometry.getAttribute('surface');
       const idxAttr = m.geometry.getIndex();
 
       const pos = new Float32Array(posAttr.array as Float32Array);
       const nor = norAttr ? new Float32Array(norAttr.array as Float32Array) : null;
+      const surf = surfAttr ? new Float32Array(surfAttr.array as Float32Array) : null;
       const idx = idxAttr
         ? (idxAttr.array instanceof Uint32Array
             ? new Uint32Array(idxAttr.array)
@@ -69,9 +115,10 @@ self.onmessage = (e: MessageEvent<WorkerReq>) => {
 
       transfer.push(pos.buffer);
       if (nor) transfer.push(nor.buffer);
+      if (surf) transfer.push(surf.buffer);
       if (idx) transfer.push(idx.buffer);
 
-      m.geometry.dispose();
+      // геометрия может жить в geoCache — не освобождаем (в воркере dispose и так без GPU-эффекта)
 
       return {
         name: m.name,
@@ -79,6 +126,7 @@ self.onmessage = (e: MessageEvent<WorkerReq>) => {
         material: m.material,
         pos,
         nor,
+        surf,
         idx,
         matrix: Array.from(m.matrix.elements),
         volume: m.volume,
@@ -101,13 +149,13 @@ self.onmessage = (e: MessageEvent<WorkerReq>) => {
         triangles: built.triangles,
       },
     };
-    (self as unknown as Worker).postMessage(msg, transfer);
+    post(msg, transfer);
   } catch (err) {
     const msg: WorkerErr = {
       reqId,
       ok: false,
       error: (err as Error).message || String(err),
     };
-    (self as unknown as Worker).postMessage(msg);
+    post(msg);
   }
-};
+}

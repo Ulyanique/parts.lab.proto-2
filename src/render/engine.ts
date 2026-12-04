@@ -4,6 +4,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { inverseNeutralToneMap } from './toneInverse';
 import type { BuiltPart } from '@/core/types';
 import { euler } from '@/core/geom';
 import { MATERIALS } from '@/catalog';
@@ -19,6 +20,7 @@ export class Engine {
   composer: EffectComposer;
   gtao: GTAOPass;
   key: THREE.DirectionalLight;
+  top: THREE.DirectionalLight;
   ground: THREE.Mesh;
   root = new THREE.Group(); // CAD (Z вверх) → мир (Y вверх)
   pose = new THREE.Group();
@@ -49,7 +51,8 @@ export class Engine {
     host.appendChild(r.domElement);
     r.domElement.style.display = 'block';
 
-    this.scene.background = new THREE.Color('#e3e5e8');
+    // фон — токен viewport-mid текущей темы (src/ui/theme.ts → setBackground); до вызова — светлый
+    this.scene.background = new THREE.Color('#eceef1');
     this.scene.environment = makeStudioEnvironment(r);
     this.scene.environmentIntensity = 1.0;
 
@@ -58,14 +61,20 @@ export class Engine {
     this.holder.add(this.root);
     this.scene.add(this.holder);
 
-    this.key = new THREE.DirectionalLight(0xfff6ec, 1.6);
+    // ключевой тёплый и верхний холодный источники с тенями (proto-3 «Итерация 7», lighting/lights.ts)
+    this.key = new THREE.DirectionalLight(0xfff4e6, 1.5);
     this.key.castShadow = true;
     this.key.shadow.mapSize.set(2048, 2048);
     this.key.shadow.radius = 5;
     this.key.shadow.blurSamples = 16;
-    this.scene.add(this.key, this.key.target);
+    this.top = new THREE.DirectionalLight(0xe8f0ff, 0.5);
+    this.top.castShadow = true;
+    this.top.shadow.mapSize.set(1024, 1024);
+    this.top.shadow.radius = 8;
+    this.top.shadow.blurSamples = 16;
+    this.scene.add(this.key, this.key.target, this.top, this.top.target);
 
-    const gm = new THREE.ShadowMaterial({ opacity: 0.22, color: 0x1a1d22 });
+    const gm = new THREE.ShadowMaterial({ opacity: 0.32, color: 0x1a1d22 });
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), gm);
     this.ground.rotation.x = -Math.PI / 2;
     this.ground.receiveShadow = true;
@@ -91,12 +100,24 @@ export class Engine {
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(host);
     this.resize();
-    const loop = () => {
-      this.raf = requestAnimationFrame(loop);
-      this.tick();
-    };
-    loop();
+    // Цикл отрисовки останавливается, пока вкладка скрыта (экономия CPU/GPU и батареи).
+    document.addEventListener('visibilitychange', this.onVisibility);
+    this.loop();
   }
+
+  private readonly loop = () => {
+    this.raf = requestAnimationFrame(this.loop);
+    this.tick();
+  };
+
+  private readonly onVisibility = () => {
+    cancelAnimationFrame(this.raf);
+    this.raf = 0;
+    if (!document.hidden) {
+      this.dirty = true;
+      this.loop();
+    }
+  };
 
   resize() {
     const w = Math.max(2, this.host.clientWidth), h = Math.max(2, this.host.clientHeight);
@@ -180,15 +201,17 @@ export class Engine {
     const gsz = R * 40;
     this.ground.scale.set(gsz, gsz, 1);
     this.ground.position.set(0, 0.001 * R, 0);
-    const L = this.key;
-    L.position.set(this.center.x - R * 2.2, this.center.y + R * 3.4, this.center.z + R * 2.6);
-    L.target.position.copy(this.center);
-    const sc = L.shadow.camera;
-    sc.left = -R * 1.8; sc.right = R * 1.8; sc.top = R * 1.8; sc.bottom = -R * 1.8;
-    sc.near = R * 0.5; sc.far = R * 9;
-    sc.updateProjectionMatrix();
-    L.shadow.bias = -0.0002;
-    L.shadow.normalBias = R * 0.004;
+    this.key.position.set(this.center.x - R * 2.2, this.center.y + R * 3.4, this.center.z + R * 2.6);
+    this.top.position.set(this.center.x - R * 0.6, this.center.y + R * 5, this.center.z - R * 0.4);
+    for (const L of [this.key, this.top]) {
+      L.target.position.copy(this.center);
+      const sc = L.shadow.camera;
+      sc.left = -R * 1.8; sc.right = R * 1.8; sc.top = R * 1.8; sc.bottom = -R * 1.8;
+      sc.near = R * 0.5; sc.far = R * 9;
+      sc.updateProjectionMatrix();
+      L.shadow.bias = -0.0002;
+      L.shadow.normalBias = R * 0.004;
+    }
     this.camera.near = R * 0.05;
     this.camera.far = R * 60;
     this.camera.updateProjectionMatrix();
@@ -203,8 +226,14 @@ export class Engine {
   }
 
   fit(animate: boolean) {
+    // prefers-reduced-motion: перелёт камеры заменяется мгновенной сменой вида
+    if (animate && prefersReducedMotion()) animate = false;
     const R = this.radius;
-    const dist = (R / Math.sin((this.camera.fov * Math.PI) / 360)) * 1.12;
+    // вписываем сферу радиуса R по меньшему из углов обзора: в портретной ориентации (телефон)
+    // ограничивает горизонтальный угол, иначе деталь обрезается по бокам
+    const vHalf = (this.camera.fov * Math.PI) / 360;
+    const hHalf = Math.atan(Math.tan(vHalf) * this.camera.aspect);
+    const dist = (R / Math.sin(Math.min(vHalf, hHalf))) * 1.12;
     const az = (this.view[0] * Math.PI) / 180, el = (this.view[1] * Math.PI) / 180;
     const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
     const to = this.center.clone().add(dir.multiplyScalar(dist));
@@ -269,12 +298,39 @@ export class Engine {
     return new Promise((res) => this.renderer.domElement.toBlob((b) => res(b), 'image/png'));
   }
 
+  /** Фон сцены (CSS-цвет токена темы). Некорректное значение игнорируется. */
+  setBackground(color: string) {
+    const bg = this.scene.background;
+    if (!color || !(bg instanceof THREE.Color)) return;
+    const c = new THREE.Color();
+    try {
+      c.setStyle(color);
+    } catch {
+      return;
+    }
+    // фон проходит через OutputPass: подаём цвет, который тональная кривая вернёт в цвет токена
+    const [r, g, b] = inverseNeutralToneMap([c.r, c.g, c.b]);
+    c.setRGB(r, g, b);
+    if (!c.equals(bg)) {
+      bg.copy(c);
+      this.dirty = true;
+    }
+  }
+
   dispose() {
     cancelAnimationFrame(this.raf);
+    document.removeEventListener('visibilitychange', this.onVisibility);
+    this.scene.environment?.dispose();
+    this.scene.environment = null;
     this.ro.disconnect();
     this.controls.dispose();
     this.composer.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
+}
+
+/** Пользователь просит минимум анимации (настройка ОС / браузера). */
+export function prefersReducedMotion(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }

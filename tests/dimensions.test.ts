@@ -6,6 +6,10 @@ import * as THREE from 'three';
 import { buildPart } from '../src/core/build';
 import { acrossCorners } from '../src/utils/iso272';
 import type { PartDef, Registry } from '../src/core/types';
+import { initBooleanKernel } from '../src/core/boolean';
+
+// булево ядро manifold-3d (WASM) — до первой сборки детали
+await initBooleanKernel();
 
 const dir = path.resolve('src/catalog/parts');
 const parts: PartDef[] = fs
@@ -16,7 +20,7 @@ const mats = JSON.parse(fs.readFileSync('src/catalog/materials.json', 'utf8'));
 const map = new Map(parts.map((p) => [p.id, p]));
 const reg: Registry = {
   part: (id) => map.get(id),
-  density: (m) => mats[m]?.density ?? 7.85,
+  density: (m) => mats[m]?.density ?? 7850,
   materialName: (m) => mats[m]?.name ?? m,
 };
 const part = (id: string): PartDef => {
@@ -133,6 +137,38 @@ test('dimensions: bolts protrude l under the head plus head height k', () => {
       const s = size(def, { size: key, l });
       near(s.z, l + row.k, 0.05, `${id} ${key}: полная длина`);
       near(s.x, row.s, 0.02, `${id} ${key}: размер под ключ`);
+    }
+  }
+});
+
+test('dimensions: bolts are built at the shortest standard length too (ISO 4014 keeps a plain shank)', () => {
+  for (const id of ['iso4014', 'iso4017']) {
+    const def = part(id);
+    const series = def.params!.find((p) => p.series)?.series ?? [];
+    for (const key of rows(def)) {
+      const row = def.table![key];
+      const l = Math.min(...series.filter((v) => v >= row.lmin && v <= row.lmax));
+      assert.equal(l, row.lmin, `${id} ${key}: lmin должен входить в ряд длин`);
+      const built = buildPart(def, { size: key, l }, reg);
+      const names = built.meshes.map((m) => m.name);
+      if (id === 'iso4014') assert.ok(names.includes('Стержень'), `${id} ${key}×${l}: нет гладкого стержня`);
+      const s = size(def, { size: key, l });
+      near(s.z, l + row.k, 0.05, `${id} ${key}×${l}: полная длина`);
+    }
+  }
+});
+
+test('dimensions: ISO 4014/4017 length ranges follow the standards, not a 4d…10d rule', () => {
+  // ISO 4014:2011 и ISO 4017:2014, таблица 1 (сверено с несколькими независимыми выписками)
+  const expect: Record<string, Record<string, [number, number]>> = {
+    iso4014: { M3: [20, 30], M8: [40, 80], M10: [45, 100], M12: [50, 120], M16: [65, 160], M20: [80, 200], M24: [90, 240] },
+    iso4017: { M3: [6, 30], M8: [16, 80], M10: [20, 100], M12: [25, 120], M16: [30, 200], M20: [40, 200], M24: [50, 200] },
+  };
+  for (const [id, rowsById] of Object.entries(expect)) {
+    const def = part(id);
+    for (const [key, [lmin, lmax]] of Object.entries(rowsById)) {
+      assert.equal(def.table![key].lmin, lmin, `${id} ${key}: lmin`);
+      assert.equal(def.table![key].lmax, lmax, `${id} ${key}: lmax`);
     }
   }
 });

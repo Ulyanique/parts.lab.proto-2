@@ -4,6 +4,9 @@
  */
 import * as THREE from 'three';
 import { bool, evalExpr, num, type Scope, type Val } from './expr';
+import { nodeKey, type GeometryCache } from './geocache';
+import { assignSurface, defaultRules, rulesOf, type SurfaceSpec } from './surface';
+import { massG } from '../utils/densities';
 import {
   arcPts, csg, euler, extrude, mergeGeoms, prism, revolve, sweepHelix, thread, transformGeom, volumeOf,
   type Chamfer, type Contour, type ExtrudeShape, type P2, TAU,
@@ -22,7 +25,7 @@ export function fmt(v: Val): string {
   return String(v);
 }
 
-function optList(def: PartDef, p: ParamDef): { v: string | number; label: string }[] {
+export function optList(def: PartDef, p: ParamDef): { v: string | number; label: string }[] {
   if (p.type === 'variant') return (def.variants ?? []).map((v) => ({ v: v.id, label: v.label ?? v.id }));
   if (p.fromTable) return Object.keys(def.table ?? {}).map((k) => ({ v: k, label: k }));
   return (p.options ?? []).map((o) => (typeof o === 'object' ? { v: o.v, label: o.label ?? String(o.v) } : { v: o, label: String(o) }));
@@ -109,11 +112,14 @@ function profile(items: unknown[], sc: Scope): P2[] {
       if ('if' in o && !bool(o.if, sc)) continue;
       if (o.pts) { out.push(...profile(o.pts as unknown[], sc)); continue; }
       if (o.arc) {
-        const [cr, cz, R, a0, a1] = (o.arc as Ex[]).map((x) => num(x, sc));
+        // [cr, cz, R, a0, a1] — дуга окружности; шестой элемент Rz — полуось по Z (дуга эллипса)
+        const [cr, cz, R, a0, a1, Rz = R] = (o.arc as Ex[]).map((x) => num(x, sc));
         const n = o.n !== undefined ? num(o.n, sc) : Math.max(2, Math.ceil(Math.abs(a1 - a0) / 12));
+        // cos 90° = 6e-17: точка «на оси» должна лечь ровно на ось, иначе у полюса вырожденные треугольники
+        const snap = (v: number) => (Math.abs(v) < 1e-12 ? 0 : v);
         for (let i = 0; i <= n; i++) {
           const a = (a0 + ((a1 - a0) * i) / n) * DEG;
-          out.push([cr + R * Math.cos(a), cz + R * Math.sin(a)]);
+          out.push([cr + R * snap(Math.cos(a)), cz + Rz * snap(Math.sin(a))]);
         }
       }
     }
@@ -157,7 +163,19 @@ function chamfer(c: unknown, sc: Scope): Chamfer | undefined {
   return { r0: num(o.r0, sc), ang: num(o.ang, sc, 30) };
 }
 
+/**
+ * Узел геометрии с разметкой процессов поверхности (`surface` узла или умолчание операции).
+ * Разметка — в собственных координатах узла, до transform/polar родителя.
+ */
 function buildNode(n: NodeDef, sc: Scope, N: number): THREE.BufferGeometry {
+  const g = buildShape(n, sc, N);
+  const o = n as Dict;
+  const fallback = defaultRules(n.op, n.op === 'thread' && bool(o.internal, sc, false)) ?? { all: 'turned' as const };
+  const clipApothem = n.op === 'prism' ? num(o.s, sc) / 2 : undefined;
+  return assignSurface(g, { rules: rulesOf(o.surface as SurfaceSpec | undefined), fallback, clipApothem });
+}
+
+function buildShape(n: NodeDef, sc: Scope, N: number): THREE.BufferGeometry {
   const o = n as Dict;
   const E = (k: string, fb?: number) => num(o[k], sc, fb);
   switch (n.op) {
@@ -219,7 +237,7 @@ function buildNode(n: NodeDef, sc: Scope, N: number): THREE.BufferGeometry {
       };
       return thread({
         P, rMaj, rMin, z0: E('z0'), z1: E('z1'), N: o.N ? E('N') : N, internal,
-        c0: end(o.c0), c1: end(o.c1), caps: bool(o.caps, sc, true), phase: E('phase', 0), fine: o.fine ? E('fine') : 6,
+        c0: end(o.c0), c1: end(o.c1), phase: E('phase', 0),
       });
     }
     case 'sweepHelix': {
@@ -297,7 +315,36 @@ function instancesOf(inst: InstDef | undefined, sc: Scope): THREE.Matrix4[] {
 
 /* ───────────────────────── сборка детали ───────────────────────── */
 
-interface Ctx { reg: Registry; cache: Map<string, BuiltPart>; depth: number }
+interface Ctx {
+  reg: Registry;
+  cache: Map<string, BuiltPart>;
+  depth: number;
+  /** Необязательный кэш геометрии узлов между сборками (воркер держит один на всю сессию). */
+  geo?: GeometryCache;
+}
+
+function cachedNode(node: NodeDef, scope: Scope, N: number, cache?: GeometryCache): THREE.BufferGeometry {
+  if (!cache) return buildNode(node, scope, N);
+  const key = nodeKey(node, scope, N);
+  if (key === null) return buildNode(node, scope, N);
+  let g = cache.get(key);
+  if (!g) {
+    g = buildNode(node, scope, N);
+    cache.set(key, g);
+  }
+  return g;
+}
+
+/** Сборка с кэшем геометрии между вызовами: повторные сборки с тем же формообразованием мгновенны. */
+export function buildPartCached(
+  def: PartDef,
+  input: Record<string, Val>,
+  reg: Registry,
+  matOverride: Record<string, string>,
+  geo: GeometryCache,
+): BuiltPart {
+  return buildPart(def, input, reg, matOverride, { reg, cache: new Map(), depth: 0, geo });
+}
 
 export function buildPart(
   def: PartDef,
@@ -361,21 +408,21 @@ export function buildPart(
       continue;
     }
     if (!comp.node) throw new Error(`Компонент «${comp.name}» без геометрии`);
-    const geo = buildNode(comp.node, scope, N);
+    const geo = cachedNode(comp.node, scope, N, ctx.geo);
     const mat = matOf(comp.material);
     const vol = volumeOf(geo);
     for (let i = 0; i < qty; i++) {
       meshes.push({ name: comp.name, path: `${comp.name}${qty > 1 ? ' ' + (i + 1) : ''}`, material: mat, geometry: geo, matrix: mk(i), volume: vol });
     }
     children.push({
-      name: comp.name, qty, material: ctx.reg.materialName(mat),
-      mass: (vol / 1000) * ctx.reg.density(mat) * qty,
+      name: comp.name, qty, material: ctx.reg.materialName(mat), materialId: mat,
+      mass: massG(vol, ctx.reg.density(mat)) * qty,
     });
   }
 
   let mass = 0, volume = 0, triangles = 0;
   for (const m of meshes) {
-    mass += (m.volume / 1000) * ctx.reg.density(m.material);
+    mass += massG(m.volume, ctx.reg.density(m.material));
     volume += m.volume;
     triangles += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
   }
@@ -389,7 +436,7 @@ export function buildPart(
   return {
     def, meshes, mass, volume, designation, triangles,
     scope: scope as Record<string, string | number | boolean>, dims,
-    bom: { name: def.name, designation, standard: std, qty: 1, mass, material: children.length === 1 ? children[0].material : undefined, children: children.length > 1 || def.components.some((c) => c.ref) ? children : undefined },
+    bom: { name: def.name, designation, standard: std, qty: 1, mass, material: children.length === 1 ? children[0].material : undefined, materialId: children.length === 1 ? children[0].materialId : undefined, children: children.length > 1 || def.components.some((c) => c.ref) ? children : undefined },
   };
 }
 

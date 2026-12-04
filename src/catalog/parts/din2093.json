@@ -97,9 +97,13 @@
   "components": [
     {
       "name": "Пружина",
-      "material": "body",
+      "material": "$body",
       "node": {
         "op": "revolve",
+        "surface": {
+          "all": "stamped",
+          "side": "sheared"
+        },
         "profile": [
           [
             "De / 2",

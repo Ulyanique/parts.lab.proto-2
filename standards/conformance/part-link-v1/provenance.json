@@ -1,0 +1,12 @@
+{
+  "schema": "labs.conformance-source/1",
+  "repository": "https://github.com/Ulyanique/parts.lab.proto-3",
+  "revision": "f9537fa61b17c107b2efb9100ec9921b524256ed",
+  "reviewedOn": "2026-12-03",
+  "sourceDate": "2026-12-04",
+  "files": {
+    "standards/state.md": "ad7c1bdb0a509f64c40dbb182caa7330682b69162493becdbdf9620f56713faf",
+    "src/app/store/urlState.ts": "db313d3712d33d2678cdc71cefe6ee7ff65662d13367f10a7ebad2a885758891"
+  },
+  "limitations": "Source review only for URL API; no peer URL implementation executed. Local catalog IDs, form normalization and material slots differ."
+}

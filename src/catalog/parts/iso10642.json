@@ -17,7 +17,7 @@
       "rel": "="
     }
   ],
-  "designation": "Винт {size}×{l} {std}",
+  "designation": "Винт {size}{if(tol=='6g','','-'+tol)}×{l} {std} – {if(mat_body=='stainless_a2','A2-70',cls)}",
   "params": [
     {
       "id": "std",
@@ -71,6 +71,41 @@
       "default": 16,
       "min": "lmin",
       "max": "lmax"
+    },
+    {
+      "id": "cls",
+      "label": "Класс прочности (сталь)",
+      "type": "select",
+      "options": [
+        "8.8",
+        "10.9",
+        "12.9"
+      ],
+      "default": "10.9"
+    },
+    {
+      "id": "tol",
+      "label": "Поле допуска резьбы",
+      "type": "select",
+      "options": [
+        {
+          "v": "6g",
+          "label": "6g — средний (по умолчанию)"
+        },
+        {
+          "v": "6h",
+          "label": "6h — средний, без зазора"
+        },
+        {
+          "v": "4h",
+          "label": "4h — точный"
+        },
+        {
+          "v": "8g",
+          "label": "8g — грубый"
+        }
+      ],
+      "default": "6g"
     }
   ],
   "variants": [
@@ -210,6 +245,7 @@
         "op": "subtract",
         "a": {
           "op": "revolve",
+          "surface": "forged",
           "profile": [
             [
               0,
@@ -236,6 +272,10 @@
         "b": [
           {
             "op": "prism",
+            "surface": {
+              "all": "forged",
+              "clip": "forged"
+            },
             "n": 6,
             "s": "s",
             "z0": "k-t",
@@ -243,6 +283,7 @@
           },
           {
             "op": "revolve",
+            "surface": "forged",
             "profile": [
               [
                 0,
@@ -264,6 +305,7 @@
           },
           {
             "op": "revolve",
+            "surface": "forged",
             "profile": [
               [
                 0,
@@ -288,6 +330,7 @@
       "material": "$body",
       "node": {
         "op": "cylinder",
+        "surface": "drawn",
         "r": "d/2",
         "z0": "-(l-b)",
         "z1": 0
@@ -324,5 +367,8 @@
     "date": "2026-12-03",
     "source": "ISO 10642:2004",
     "manual": "dk, k, s, t — по ISO 10642; ряд длин ограничен таблицей стандарта"
-  }
+  },
+  "notes": [
+    "Класс прочности — по ISO 10642:2004 (ISO 898-1); для нержавеющей стали A2 в обозначении — класс по ISO 3506 (A2-70). Поле допуска резьбы — ISO 965-1; основное (6g) в обозначении не указывается. Класс и допуск влияют только на обозначение: геометрия построена по номиналу, масса не меняется."
+  ]
 }
