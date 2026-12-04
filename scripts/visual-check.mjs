@@ -8,7 +8,7 @@
  * пикселям вьюпорта, а не по размеру PNG.
  *
  * Запуск:
- *   npm run visual                                   — соберёт dist (если нет), поднимет vite preview
+ *   npm run visual                                   — пересоберёт dist (нет или старше src/), поднимет vite preview
  *   BASE_URL=http://localhost:5173/ npm run visual   — проверить уже запущенный dev-сервер
  *   PARTS=all npm run visual                         — все детали каталога (по умолчанию — выборка)
  *   PARTS=iso4032,din1587 npm run visual             — заданные детали
@@ -28,7 +28,7 @@
  * детали или WebGL, пустой или однотонный кадр.
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import chromium, { inflate } from '@sparticuz/chromium';
@@ -70,9 +70,32 @@ function partsToCheck() {
   return want;
 }
 
+/** Самый свежий mtime среди входов сборки (src/, index.html, конфиги, package-lock). */
+function newestSource() {
+  let newest = 0;
+  const walk = (p) => {
+    const st = statSync(p);
+    if (st.isDirectory()) for (const f of readdirSync(p)) walk(path.join(p, f));
+    else newest = Math.max(newest, st.mtimeMs);
+  };
+  for (const f of ['src', 'public', 'index.html', 'vite.config.ts', 'tailwind.config.js', 'postcss.config.js', 'package-lock.json']) {
+    const p = path.join(ROOT, f);
+    if (existsSync(p)) walk(p);
+  }
+  return newest;
+}
+
+/** dist устарел, если любой вход сборки новее dist/index.html: иначе проверка смотрит на вчерашний код. */
+function distIsStale() {
+  const index = path.join(ROOT, 'dist/index.html');
+  if (!existsSync(index)) return 'dist нет';
+  return newestSource() > statSync(index).mtimeMs ? 'dist старше исходников' : null;
+}
+
 function startPreview() {
-  if (!existsSync(path.join(ROOT, 'dist/index.html'))) {
-    console.log('[visual] dist нет — npm run build');
+  const stale = distIsStale();
+  if (stale) {
+    console.log(`[visual] ${stale} — npm run build`);
     const r = spawnSync('npm', ['run', 'build'], { cwd: ROOT, stdio: 'inherit' });
     if (r.status !== 0) throw new Error('сборка не удалась');
   }

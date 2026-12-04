@@ -42,9 +42,12 @@ npm run audit        # Соответствие каталога стандар�
 npm run selftest     # Headless-проверка сборки и топологии всех деталей каталога
 npm run build        # Продакшн-сборка (dist/index.html + worker)
 npm run tokens       # LABS-токены: CSS собран из tokens.json, контраст WCAG в обеих темах, уникальность клавиш
-npm run verify       # tokens + typecheck + lint + тесты + аудит + selftest одной командой
+npm run verify       # tokens + labs:check + labs:test + typecheck + lint + тесты + аудит + selftest одной командой
 npm run visual       # Headless Chromium: WebGL2-кадр, axe-core, токены в DOM, эталоны UI, ссылки (AGENTS.md §8)
 UPDATE_BASELINE=1 npm run visual  # Перезаписать эталоны интерфейса после намеренной правки UI
+npm run labs:check   # Копия docs/labs и docs/exchange совпадает с receipt docs/labs/sync-manifest.json
+npm run labs:plan -- --remote out/labs/drive-snapshot.json  # Трёхсторонняя сверка с листингом Drive (только чтение; код 2 — нужен review)
+npx tsx scripts/independent/dump-meshes.mts && python scripts/independent/check.py  # Независимая проверка сборок (trimesh + python-fcl, см. docs/exchange)
 ```
 
 ## Документация

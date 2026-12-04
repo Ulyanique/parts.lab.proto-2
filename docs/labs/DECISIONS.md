@@ -161,3 +161,7 @@ sha256 `110839ac…`) с двумя изменениями: `radius.control` 0 (
 
 - 2026-12-04 · parts.lab.proto-2: файл, D-1…D-10 (по поручению владельца). Реализация в parts.proto-2: D-2…D-5,
   D-9, D-10.
+- 2026-12-04 · parts.lab.proto-3: просьба D-10 выполнена — LABS 0.4.0. `tokens.json`: `radius.control` 0 (D-1),
+  `color.focus` (D-3) в кольце `:focus-visible` и рамке активного поля; `standards/tools/build.mjs` проверяет
+  контраст `focus` ≥ 3 : 1 к bg/panel/raise и значения D-1/D-2; PR-04 сужено до измеримых порогов (D-6).
+  Эталоны интерфейса и axe — без замечаний на 8 экранах.

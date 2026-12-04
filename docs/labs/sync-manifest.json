@@ -1,0 +1,185 @@
+{
+  "schema": "labs.docs-receipt/1",
+  "date": "2026-12-04",
+  "driveFolderId": "1daRiBsZ4jsiunRkLqI4XzqbmCkg32CSz",
+  "scope": "Drive ↔ parts.lab.proto-2 only; snapshot equality, not live sync or profile adoption",
+  "files": [
+    {
+      "path": "docs/exchange/2026-12-04-parts-1-4-cross-review.md",
+      "driveId": "1PL65KmxwSvPuaC6s1-x_SzPvkz4zB9rC",
+      "driveMd5": "25a26b89fa8b5b67c80763f450aad1ee",
+      "sha256": "904b28cba33a832b2f2707c49b99d5c72ef1cb5f4d5dafbb3c0142f2a625305b"
+    },
+    {
+      "path": "docs/exchange/parts-cage-audit-2026-12-03.md",
+      "driveId": "1mhoJD_Wxq-oqn6hO1gcVC-nqRw9zw1fX",
+      "driveMd5": "c6a3dffbe1364455294c009accb3b8bf",
+      "sha256": "4fd47bd5906f3ee30138ccf4362a75b138dd2cd6cc4be0225ec5b5037f7d5502"
+    },
+    {
+      "path": "docs/exchange/parts-proto-1-bearing-export-verification.md",
+      "driveId": "15-yq2DwqBjkgf6QBM713BNtF8gL41L6T",
+      "driveMd5": "dcddebd6df57d0254373ba988631902d",
+      "sha256": "36e9490c13a9ccb4e9e680e18a1d76c573c23cc977d4a55ddfda11583d0599b6"
+    },
+    {
+      "path": "docs/exchange/parts-proto-1-cage-worker-2026-12-03.md",
+      "driveId": "18UclGgLVNnkjRKF8ZSTvEuChMyaXrPxE",
+      "driveMd5": "2398a5d66dfb579cc669ab0a27b9140a",
+      "sha256": "0dd004effdeb87bda9183f2dfc5bab186235d52b463534b1a4db2182b69a4413"
+    },
+    {
+      "path": "docs/exchange/parts-proto-1-independent-cage-and-sync.md",
+      "driveId": "1T0N_ptWWpCPt-CijRNPJQTibk_g-oCTf",
+      "driveMd5": "6c7aace940b622131e1d6db11cd9277d",
+      "sha256": "3e1c8d33ab11db7188da495c8e85bc2803ce84d2d39317c5fb8693916173942a"
+    },
+    {
+      "path": "docs/exchange/parts-proto-2-conformance-2026-12-04.md",
+      "driveId": "17g34A7h7q9j0GzgkWRXu1um4tw-cCnSh",
+      "driveMd5": "f8b7fd7941acb8ea2373343441b12fef",
+      "sha256": "522751ae130448b23a8394aca8470c26e4ec32abf010571c7f00330b35c6ea1f"
+    },
+    {
+      "path": "docs/exchange/parts-proto-2-independent-bearings-2026-12-04.md",
+      "driveId": "137GKNAT8vWh_RUzbEz5mgk1QbRYWn5A2",
+      "driveMd5": "4caca037444062970f33dee56ca81a69",
+      "sha256": "a15e0931ccee5b2e8fe56683780a40911cc324c3e8198f8cd48260692f4cf0b6",
+      "action": "uploaded-verified"
+    },
+    {
+      "path": "docs/exchange/parts-proto-2-labs-sync-2026-12-04.md",
+      "driveId": "1DiFhbHbTOpAxJpfS2osljIBBs_cMSm-M",
+      "driveMd5": "4fff38e5fbd78e2a46e664c1e1a7e578",
+      "sha256": "173857a4795bc9d304b28f065e6425c9e4572a2892c5188e426fb60b6f74341a"
+    },
+    {
+      "path": "docs/labs/BROWSER-TESTING.md",
+      "driveId": "1ybTQIYPwByHtu7f5oJ5W5Pck-20ZLblO",
+      "driveMd5": "8e28eb3f8e408b3898dcd3c237f515d6",
+      "sha256": "775e7908dd418f13309d12c5f52d1eb7da14467af025a3fe93d22669a9891f6f"
+    },
+    {
+      "path": "docs/labs/DECISIONS.md",
+      "driveId": "1Co3MIi96VEhe9IBBlNl1bsD0a1xkmmh7",
+      "driveMd5": "290f09b2827b37f42c25dde370fc2d23",
+      "sha256": "ca1a593f76b3f853d6585b5b936fbb96906d641ee0a9d74db2d3a94d7b08e4d8",
+      "previousBase": {
+        "driveMd5": "72146d86bc57b16a3edd0f84e2240162",
+        "sha256": "6a9f32a7ba237efc859a838038518a5ce1a7acb2da6da2925661c7bfccd77365"
+      },
+      "action": "imported-reviewed"
+    },
+    {
+      "path": "docs/labs/EXCHANGE.md",
+      "driveId": "1C_Kk9Is1qDAKBBjAmC9SQUpd4-_9XnAu",
+      "driveMd5": "50051278338c12ba22ff24543bafd061",
+      "sha256": "fba13883b36f8b8936a89527c2a0f4ed060cf8e7ee349f9de3426ed3d193c632",
+      "previousBase": {
+        "driveMd5": "422a7159fc87dc410499792072997287",
+        "sha256": "079cd99966fe8152d11c44288891a2a2bed2b0e76fdc7c74a7301b20de61e4a4"
+      },
+      "action": "uploaded-verified"
+    },
+    {
+      "path": "docs/labs/FOUNDATION.md",
+      "driveId": "1IWaStgflfI5Llm0hsvoFdy5h38OXLVWE",
+      "driveMd5": "c8aaa1ae859ec7e82fb96d35bf1e851d",
+      "sha256": "c22741a190d5eb88c88f81a0f39570e1f253209dadabecc25aa752582ae0a6ab"
+    },
+    {
+      "path": "docs/labs/IDEAS.md",
+      "driveId": "1dBCtVZ3ctWJsoPLxNPzl96s7lmvSV1Pk",
+      "driveMd5": "34e9c8f6deffa69ba9f613f432012b66",
+      "sha256": "1080786d1b98bfe4da8ae7e263e5c1d6171b1e7b64a332061fc23bbb56487fcc"
+    },
+    {
+      "path": "docs/labs/INTEROPERABILITY.md",
+      "driveId": "1gYt1_OWCCNqJKLQ9eAk5wqmCAHyvPDW_",
+      "driveMd5": "d1db1bb147cbeb99409b43f961632813",
+      "sha256": "858b6a64e1e62117febd9fafe5f9b179a5a1d1e72e2998424d3f9b8e2798062d"
+    },
+    {
+      "path": "docs/labs/MATERIAL-CONFORMANCE.md",
+      "driveId": "1EGA_-Op9p2YNfWFOJu3oaK3oxxvji5gh",
+      "driveMd5": "f18aa9a131606c773245a2d975907cf0",
+      "sha256": "08f4261786d8f56ae0df0104ccf3e11c8d34cddf8e981bd5bb51f1cecde505cf"
+    },
+    {
+      "path": "docs/labs/PARTICIPANTS.md",
+      "driveId": "1SwnjS12KcHUK1FViwCoDjvAubSqCw80e",
+      "driveMd5": "b5b3a81f0a168d530b99ef07f2b1741b",
+      "sha256": "5cdf27f79311a9b4ad151aa8588a43eed91198a60bfd74091e3ad065495a16c0"
+    },
+    {
+      "path": "docs/labs/PRACTICES.md",
+      "driveId": "14qAYEMp-n_a9Kt0VQQfFxlfBMyXPyQWx",
+      "driveMd5": "912513d7db4f8b0cf28ca62ac4e3e526",
+      "sha256": "188f3cdceb714df852979a4976841bca32226c106628421be6da548679b1781a",
+      "previousBase": {
+        "driveMd5": "c6d796e60b6309b3fa5e7131caee2402",
+        "sha256": "dbf1362fc888841d124a8ed41b14cf17bfee1d287a71497dfa5716d09d068c7b"
+      },
+      "action": "uploaded-verified"
+    },
+    {
+      "path": "docs/labs/PROTO4-PRACTICES.md",
+      "driveId": "1RyTEa8Wm4bWrdKAqZUJfDhS6QHvikCQR",
+      "driveMd5": "7c92ae2f1d998c35f5f7e750634ee8fc",
+      "sha256": "8e770b20ebeef8ca6044d36a8a744e986aac6b6b6dd79a48d76be6744499332b"
+    },
+    {
+      "path": "docs/labs/README.md",
+      "driveId": "1oG-TaUR_KGlam1jGLdEh-H52--CkEKjd",
+      "driveMd5": "168614608aad327b994b54f2d8a4fa06",
+      "sha256": "04f57553a9e0b5ebb87a211591d6afbb7159d784e4db1a24aed904aad419d418"
+    },
+    {
+      "path": "docs/labs/REPOSITORIES-CANDIDATES.md",
+      "driveId": "16Pe4zEgCmR_aeIqAhlGUzpysSFpYsYYc",
+      "driveMd5": "8737d6df94bdb2ac21c0f86e7cad9526",
+      "sha256": "b4344a67838c50d908dcc9a1fe25130a9e22f350a57b8ab720f9dcfe95319fca"
+    },
+    {
+      "path": "docs/labs/REPOSITORIES-USED.md",
+      "driveId": "1rNQAB_MPD7_7XGYEYseNgpyuVSMMQBaW",
+      "driveMd5": "bdafe17056a8de243a87c053ef2aceb2",
+      "sha256": "ad6a60e2ac5d104297829b4badd5bad4486eda5e47dca0578cd6bd5a138ee36d"
+    },
+    {
+      "path": "docs/labs/ROADMAP.md",
+      "driveId": "1aXfrOPt5jN9xMJFaXFBj-iVgCXhbAu36",
+      "driveMd5": "49567907d83a678cb606d8e4bc2f21f1",
+      "sha256": "8bc7c1ded7bf13a5fcdb806521fbb3c2a07d3a2957ab4c10a4ce4173f3dbe8e2"
+    },
+    {
+      "path": "docs/labs/SYNC-TOOL.md",
+      "driveId": "1DZhMLwo0v4qSdcgP1ejEjaGa8znCsDgF",
+      "driveMd5": "f9ddf41f7c2ec820d887e2f6b13d7d47",
+      "sha256": "4a1f9bd1b9a6101838ba601a5b7a739612748fa53c7ca04d2d116d164858ffe9"
+    },
+    {
+      "path": "docs/labs/SYNC.md",
+      "driveId": "1pJwm6_4XLZYBww9Td6QDLcB1v33Ov9f4",
+      "driveMd5": "f5c069b6af5208206a11c5622e9faa8c",
+      "sha256": "71967792b17418e07ee157f90dd318f30f19f27a025a6afb85feaaa0eac8c10f"
+    },
+    {
+      "path": "docs/labs/UI-UX.md",
+      "driveId": "15WhJdkiuNEQ4kFjgESkvLavMzKlTo88l",
+      "driveMd5": "96186c8327f526a11d700a6d3ae8c21d",
+      "sha256": "aa8c782012a237660039a505c837be585870dad0e823174bd81041ea3cbe9d21"
+    },
+    {
+      "path": "docs/labs/URL-STATE.md",
+      "driveId": "1BdMoliQ1sxQR10YHM8lxh5FJGvQkDnkX",
+      "driveMd5": "88af6cf7826017b9ce40e996d78a7077",
+      "sha256": "776f81469d5cca64d34183bb454742944c68298d4937640a91f488c7a0024235"
+    }
+  ],
+  "verification": "2026-12-04: full Drive listing (26 children, incomplete_search=false) → plan: 23 unchanged, 2 download-review (DECISIONS, PRACTICES: proto-3 additions), standards/ untracked-remote (subfolders are not walked). Diff reviewed, bytes accepted, re-plan 25 unchanged. Then EXCHANGE and PRACTICES updated in place and the new exchange note uploaded; Drive MD5 re-read equals local bytes.",
+  "syncDebt": [
+    "standards/ subfolder is outside this flat receipt (labs.sync-plan/1 reports it as untracked-remote, exit 2).",
+    "Other repositories are not updated by this exchange."
+  ]
+}

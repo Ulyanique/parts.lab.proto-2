@@ -17,8 +17,11 @@
     "tokens": "node scripts/labs-tokens.mjs",
     "tokens:write": "node scripts/labs-tokens.mjs --write",
     "visual": "node scripts/visual-check.mjs",
+    "labs:check": "node scripts/check-labs-docs.mjs",
+    "labs:plan": "node scripts/plan-labs-sync.mjs",
+    "labs:test": "node --test scripts/labs/*.test.mjs",
     "audit": "tsx scripts/audit.ts",
-    "verify": "npm run tokens && npm run typecheck && npm run lint && npm test && npm run audit && npm run selftest"
+    "verify": "npm run tokens && npm run labs:check && npm run labs:test && npm run typecheck && npm run lint && npm test && npm run audit && npm run selftest"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
