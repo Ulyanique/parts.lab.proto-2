@@ -47,5 +47,6 @@ npm run verify       # typecheck + тесты + аудит + selftest одной
 ## Документация
 
 - [AGENTS.md](./AGENTS.md) — архитектурный стандарт модульности и правила разработки.
+- [docs/labs/](./docs/labs/README.md) — копия общих стандартов экосистемы LABS (каноническая папка обмена — Google Drive `arena.ai/LABS`); заметки обмена — [docs/exchange/](./docs/exchange/).
 - [CONTRIBUTING.md](./CONTRIBUTING.md) — руководство по внесению изменений и оформлению PR.
 - [src/catalog/README.md](./src/catalog/README.md) — формат JSON-описания деталей.

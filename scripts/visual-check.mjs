@@ -80,7 +80,7 @@ async function launch() {
   // Вне AWS Lambda @sparticuz/chromium сам не распаковывает системные библиотеки (al2023.tar.br).
   const lib = '/tmp/al2023/lib';
   if (!existsSync(lib)) await inflate(path.join(ROOT, 'node_modules/@sparticuz/chromium/bin/al2023.tar.br'));
-  process.env.LD_LIBRARY_PATH = [lib, '/tmp/al2023/nss', '/tmp', process.env.LD_LIBRARY_PATH].filter(Boolean).join(':');
+  process.env.LD_LIBRARY_PATH = [lib, '/tmp', process.env.LD_LIBRARY_PATH].filter(Boolean).join(':');
   return puppeteer.launch({
     args: [...chromium.args, '--enable-unsafe-swiftshader', '--disable-dev-shm-usage'],
     executablePath: await chromium.executablePath(),
