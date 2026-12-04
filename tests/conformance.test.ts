@@ -243,8 +243,7 @@ test('part-link: бюджеты и запрещённые ключи — ссы�
 
 test('part-link: наш писатель (hash ST-01) читается без потерь для конфигураций по умолчанию всех деталей', () => {
   for (const def of catalog) {
-    // Значения, которые показывает форма (а не сырые default: у ISO 4014/4017 default l = 30 лежит
-    // вне ряда M8 при lmin = 4d = 32, и форма показывает 35).
+    // Значения, которые показывает форма (resolveParams), — тот же путь, что у приложения.
     const params = resolveParams(def, {}).values;
     const mats: Record<string, string> = {};
     for (const [slot, s] of Object.entries(def.materials ?? {})) mats[slot] = s.default;

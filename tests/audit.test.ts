@@ -46,6 +46,24 @@ test('catalog: every part records the standard it was verified against', () => {
   }
 });
 
+test('audit: a default length outside the default row range is rejected', () => {
+  const def = base();
+  def.params!.push({ id: 'l', label: 'Длина', type: 'series', series: [25, 30, 35, 40], default: 30, min: 'lmin', max: 'lmax' });
+  def.table!.M8 = { ...def.table!.M8, lmin: 32, lmax: 40 };
+  assert.ok(codes(auditPart(def)).includes('series-default'), 'l = 30 при lmin = 32');
+  def.params![1].default = 35;
+  assert.ok(!codes(auditPart(def)).includes('series-default'));
+  def.params![1].default = 33;
+  assert.ok(codes(auditPart(def)).includes('series-default'), '33 нет в ряду');
+});
+
+test('audit: a metal darker than any dielectric (F0 < 0.04) is rejected', () => {
+  const m = (color: string, metalness: number) => ({ x: { name: 'x', color, metalness, roughness: 0.4 } });
+  assert.ok(codes(auditAppearance(m('#2c2e31', 0.9))).includes('appearance-f0'), 'прежнее чернение: F0 ≈ 0,028');
+  assert.ok(!codes(auditAppearance(m('#4e5054', 1))).includes('appearance-f0'));
+  assert.ok(!codes(auditAppearance(m('#141414', 0))).includes('appearance-f0'), 'диэлектрик не проверяется');
+});
+
 test('audit: a part without checked is rejected', () => {
   const def = base();
   delete def.checked;

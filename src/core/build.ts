@@ -112,11 +112,14 @@ function profile(items: unknown[], sc: Scope): P2[] {
       if ('if' in o && !bool(o.if, sc)) continue;
       if (o.pts) { out.push(...profile(o.pts as unknown[], sc)); continue; }
       if (o.arc) {
-        const [cr, cz, R, a0, a1] = (o.arc as Ex[]).map((x) => num(x, sc));
+        // [cr, cz, R, a0, a1] — дуга окружности; шестой элемент Rz — полуось по Z (дуга эллипса)
+        const [cr, cz, R, a0, a1, Rz = R] = (o.arc as Ex[]).map((x) => num(x, sc));
         const n = o.n !== undefined ? num(o.n, sc) : Math.max(2, Math.ceil(Math.abs(a1 - a0) / 12));
+        // cos 90° = 6e-17: точка «на оси» должна лечь ровно на ось, иначе у полюса вырожденные треугольники
+        const snap = (v: number) => (Math.abs(v) < 1e-12 ? 0 : v);
         for (let i = 0; i <= n; i++) {
           const a = (a0 + ((a1 - a0) * i) / n) * DEG;
-          out.push([cr + R * Math.cos(a), cz + R * Math.sin(a)]);
+          out.push([cr + R * snap(Math.cos(a)), cz + Rz * snap(Math.sin(a))]);
         }
       }
     }

@@ -210,6 +210,17 @@ export function auditAppearance(mats: Record<string, unknown>): Finding[] {
       bad('appearance-color', `цвет «${String(m.color)}» — нужен #rrggbb`);
     for (const k of ['metalness', 'roughness'])
       if (!unit(m[k])) bad('appearance-range', `${k} обязателен и должен быть в 0…1`);
+    // Металл отражает не меньше любого диэлектрика (F0 ≥ 0,04): иначе материал «проваливается» в чёрное
+    // при любом освещении. F0 = metalness·Y(color) + (1 − metalness)·0,04, Y — линейная яркость sRGB.
+    if (typeof m.color === 'string' && /^#[0-9a-f]{6}$/i.test(m.color) && unit(m.metalness) && (m.metalness as number) >= 0.5) {
+      const lin = (i: number) => {
+        const c = parseInt((m.color as string).slice(i, i + 2), 16) / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      };
+      const mt = m.metalness as number;
+      const f0 = mt * (0.2126 * lin(1) + 0.7152 * lin(3) + 0.0722 * lin(5)) + (1 - mt) * 0.04;
+      if (f0 < 0.04) bad('appearance-f0', `F0 = ${f0.toFixed(3)} < 0,04 — металл темнее диэлектрика; поднимите цвет или снизьте metalness`);
+    }
     for (const k of ['clearcoat', 'clearcoatRoughness', 'iridescence', 'cover']) {
       if (m[k] !== undefined && !unit(m[k])) bad('appearance-range', `${k} = ${String(m[k])} вне 0…1`);
     }
@@ -397,6 +408,16 @@ export function auditPart(def: PartDef, opts: AuditOptions = {}): Finding[] {
     const dead = rows.filter(([, r]) => !('lmin' in r && 'lmax' in r) || !series.some((v) => v >= r.lmin - 1e-9 && v <= r.lmax + 1e-9));
     if (dead.length) {
       out.push(err(part, 'series-range', `диапазон длин не пересекается с рядом «${lparam.id}»: ${dead.map(([k]) => k).join(', ')}`));
+    }
+    // значение по умолчанию обязано быть в ряду и в диапазоне строки по умолчанию: иначе форма молча
+    // показывает другое число, чем записано в каталоге (ISO 4017: l = 30 при lmin = 32 → 35)
+    const keyParam = params.find((p) => p.key);
+    const defRow = rows.find(([k]) => k === String(keyParam?.default ?? rows[0][0]))?.[1];
+    const lv = Number(lparam.default);
+    if (lparam.default !== undefined && defRow && 'lmin' in defRow && 'lmax' in defRow) {
+      if (!series.includes(lv) || lv < defRow.lmin - 1e-9 || lv > defRow.lmax + 1e-9) {
+        out.push(err(part, 'series-default', `«${lparam.id}» = ${lparam.default} по умолчанию вне ряда или вне ${defRow.lmin}…${defRow.lmax} строки по умолчанию`));
+      }
     }
   }
 

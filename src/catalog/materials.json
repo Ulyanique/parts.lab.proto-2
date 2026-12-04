@@ -43,8 +43,8 @@
  },
  "black_oxide": {
   "name": "Сталь, оксидирование (чёрное)",
-  "color": "#2c2e31",
-  "metalness": 0.9,
+  "color": "#4e5054",
+  "metalness": 1,
   "roughness": 0.42,
   "density": 7850,
   "clearcoat": 0.35,

@@ -23,7 +23,7 @@
 
 ## Операции геометрии (`node.op`)
 
-`revolve` (профиль, дуги `{arc:[cr,cz,R,a0,a1]}`, `closed`), `cylinder`, `cone`, `sphere`, `torus`, `box`,
+`revolve` (профиль, дуги `{arc:[cr,cz,R,a0,a1]}` и эллипса `{arc:[cr,cz,R,a0,a1,Rz]}`, шаг `n`, `closed`), `cylinder`, `cone`, `sphere`, `torus`, `box`,
 `extrude` (rect / slot / circle / poly + отверстия), `prism` (n-гранник с коническими фасками — головки болтов и гайки),
 `thread` (винтовая резьба ISO 68-1, наружная/внутренняя, фаски, зенковка), `sweepHelix` (сечение по винтовой линии),
 `merge`, `union`, `subtract`, `intersect` (булевы операции), `transform`, `polar` (круговой массив).
