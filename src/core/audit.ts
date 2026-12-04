@@ -165,6 +165,90 @@ export function auditMaterials(mats: Record<string, MaterialDef>, tol = 0.25): F
   return out;
 }
 
+/** Поля MaterialDef (src/catalog/index.ts) — подмножество словаря `appearance/1` стандарта LABS. */
+const APPEARANCE_KEYS = new Set([
+  'name',
+  'color',
+  'metalness',
+  'roughness',
+  'density',
+  'clearcoat',
+  'clearcoatRoughness',
+  'iridescence',
+  'iridescenceIOR',
+  'iridescenceThickness',
+  'micro',
+  'cover',
+]);
+const MICRO_KEYS = ['scale', 'bump', 'rough', 'mottle', 'mottleAmp', 'tint', 'spangle'];
+
+/**
+ * Внешний вид материалов: то, что three.js молча обрезает или игнорирует, и опечатки в ключах.
+ * Словарь — `appearance/1` стандарта LABS (mat.lab.proto-2, docs/lab-standards.md §4.1, v0.1):
+ * цвет `#rrggbb`, коэффициенты 0…1, `iridescenceIOR` в диапазоне three.js 1…2,333,
+ * толщина плёнки [min ≤ max] нм. Неизвестный ключ — ошибка: «rougness» иначе просто не действует.
+ */
+export function auditAppearance(mats: Record<string, unknown>): Finding[] {
+  const out: Finding[] = [];
+  const unit = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1;
+  for (const [key, raw] of Object.entries(mats)) {
+    const part = `materials/${key}`;
+    const bad = (code: string, msg: string) => out.push(err(part, code, `материал «${key}»: ${msg}`));
+    if (!/^[a-z0-9_]+$/.test(key)) bad('appearance-id', 'id должен состоять из [a-z0-9_]');
+    if (typeof raw !== 'object' || raw === null) {
+      bad('appearance', 'описание должно быть объектом');
+      continue;
+    }
+    const m = raw as Record<string, unknown>;
+    for (const k of Object.keys(m)) if (!APPEARANCE_KEYS.has(k)) bad('appearance-key', `неизвестное поле «${k}»`);
+    if (typeof m.name !== 'string' || !m.name.trim()) bad('appearance-name', 'name обязателен');
+    if (typeof m.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(m.color))
+      bad('appearance-color', `цвет «${String(m.color)}» — нужен #rrggbb`);
+    for (const k of ['metalness', 'roughness'])
+      if (!unit(m[k])) bad('appearance-range', `${k} обязателен и должен быть в 0…1`);
+    for (const k of ['clearcoat', 'clearcoatRoughness', 'iridescence', 'cover']) {
+      if (m[k] !== undefined && !unit(m[k])) bad('appearance-range', `${k} = ${String(m[k])} вне 0…1`);
+    }
+    const ior = m.iridescenceIOR;
+    if (ior !== undefined && !(typeof ior === 'number' && ior >= 1 && ior <= 2.333))
+      bad('appearance-range', `iridescenceIOR = ${String(ior)} вне 1…2,333`);
+    const th = m.iridescenceThickness;
+    if (th !== undefined) {
+      const ok =
+        Array.isArray(th) &&
+        th.length === 2 &&
+        th.every((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0) &&
+        th[0] <= th[1];
+      if (!ok) bad('appearance-range', 'iridescenceThickness — пара [min, max] нм, 0 ≤ min ≤ max');
+    }
+    if ((m.iridescence as number) > 0 && th === undefined)
+      bad(
+        'appearance-film',
+        'iridescence > 0 без iridescenceThickness — шейдер берёт плёнку по пятнам из этого диапазона',
+      );
+    if (m.micro !== undefined) {
+      const mc = m.micro as Record<string, unknown>;
+      if (typeof mc !== 'object' || mc === null) bad('appearance-micro', 'micro должен быть объектом');
+      else {
+        for (const k of Object.keys(mc))
+          if (!MICRO_KEYS.includes(k)) bad('appearance-key', `неизвестное поле micro.${k}`);
+        for (const k of MICRO_KEYS) {
+          const v = mc[k];
+          if (v === undefined && (k === 'tint' || k === 'spangle')) continue;
+          if (!(typeof v === 'number' && Number.isFinite(v) && v >= 0))
+            bad('appearance-micro', `micro.${k} обязателен, число ≥ 0`);
+        }
+        // Блёстки мельче 0,3 мм не видны ни на одном масштабе, крупнее 30 мм — уже не кристаллы.
+        if (typeof mc.spangle === 'number' && mc.spangle > 0 && (mc.spangle < 0.3 || mc.spangle > 30)) bad('appearance-micro', `micro.spangle = ${mc.spangle} мм вне 0,3…30`);
+        // Микрорельеф — только наклон нормали; выше ~0,05 мм это уже форма, а не шероховатость.
+        if (typeof mc.bump === 'number' && mc.bump > 0.05)
+          bad('appearance-micro', `micro.bump = ${mc.bump} мм — это уже геометрия, не микрорельеф`);
+      }
+    }
+  }
+  return out;
+}
+
 /** Проверка одной детали. */
 export function auditPart(def: PartDef, opts: AuditOptions = {}): Finding[] {
   const part = def.id || '(без id)';

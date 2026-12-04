@@ -11,7 +11,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['src/**/*.{ts,tsx}', 'scripts/**/*.ts', 'tests/**/*.ts'],
+    files: ['src/**/*.{ts,tsx}', 'scripts/**/*.{ts,mjs}', 'tests/**/*.ts'],
     languageOptions: {
       globals: {
         ...globals.browser,
@@ -36,7 +36,7 @@ export default tseslint.config(
   },
   {
     // CLI-скрипты пишут отчёт в stdout — console.log здесь намеренный.
-    files: ['scripts/**/*.ts'],
+    files: ['scripts/**/*.{ts,mjs}'],
     rules: {
       'no-console': 'off',
     },

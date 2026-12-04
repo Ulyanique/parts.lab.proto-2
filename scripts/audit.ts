@@ -6,7 +6,7 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { auditCatalog, auditMaterials, type Finding, type MaterialDef } from '../src/core/audit';
+import { auditAppearance, auditCatalog, auditMaterials, type Finding, type MaterialDef } from '../src/core/audit';
 import { parseStandardCode } from '../src/core/standard-code';
 import { CATEGORIES, MATERIALS } from '../src/catalog';
 import { validateCatalog } from '../src/catalog/validate';
@@ -43,6 +43,7 @@ const findings: Finding[] = [
   ...schemaFindings,
   ...auditCatalog(parts, { categories: CATEGORIES.map((c) => c.id), materials }),
   ...auditMaterials(materials),
+  ...auditAppearance(MATERIALS),
 ];
 
 // формат ссылок на стандарты

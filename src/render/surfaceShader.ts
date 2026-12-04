@@ -8,7 +8,8 @@ import { PROCESS_SLOTS, processTable } from './processLooks';
  * 1. Процесс поверхности — по атрибуту `surface` сетки (коды `SURFACE_PROCESSES`, src/core/surface.ts):
  *    полосы точения вдоль образующей, продольные риски тянутого прутка, «корка» высадки… Плюс
  *    анизотропия отражения: блик вытягивается поперёк рисок.
- * 2. Материал и покрытие — по `MaterialDef.micro`: зерно, пятна цинка по шероховатости и яркости.
+ * 2. Материал и покрытие — по `MaterialDef.micro`: зерно, пятна цинка по шероховатости и яркости,
+ *    блёстки (spangle) горячего цинка — ячейки Вороного с наклоном грани по кристаллу.
  *    `cover` ослабляет первый слой.
  *
  * Порт proto-3 (`arena/cbe7fd77`, `src/viewer/materials/surfaceShader.ts`, ключ `parts-surface-v2`).
@@ -39,6 +40,19 @@ float sNoise(vec3 x) {
 float sNoise1(float x, float seed) {
   float i = floor(x); float f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(sHash(vec3(i, seed, 0.0)), sHash(vec3(i + 1.0, seed, 0.0)), f);
+}
+// Ячейки Вороного в 3D (координаты в размерах ячейки): xyz — центр ближайшей ячейки,
+// w — расстояние до границы с соседней (≈ d2 − d1, непрерывно и равно 0 на границе).
+vec4 sCell(vec3 p) {
+  vec3 i = floor(p); vec3 f = fract(p);
+  float d1 = 8.0; float d2 = 8.0; vec3 c = vec3(0.0);
+  for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec3 g = vec3(float(x), float(y), float(z));
+    vec3 o = 0.05 + 0.9 * vec3(sHash(i + g), sHash(i + g + 19.1), sHash(i + g + 47.3));
+    float d = length(g + o - f);
+    if (d < d1) { d2 = d1; d1 = d; c = i + g + o; } else if (d < d2) { d2 = d; }
+  }
+  return vec4(c, d2 - d1);
 }
 // Гашение частоты f (1/мм) при размере пикселя fw (мм): без муара на мелких деталях.
 // Период короче ~3 пикселей уже не рисуется: рельеф через dFdx на нём даёт «песок» и муар.
@@ -89,9 +103,26 @@ if (uMicro.x > 0.0) {
          + (sNoise(vMicroPos * uMicro.x * 2.7 + 17.3) - 0.5) * sFade(uMicro.x * 2.7, sFwP);
 }
 float sMottle = uMicro.w > 0.0 ? sNoise(vMicroPos * uMicro.w) - 0.5 : 0.0;
-roughnessFactor = clamp(roughnessFactor + sW * (sA.x + sB.x * sPat.x) + uMicro.z * sGrain * 0.5 + uMicro2.x * sMottle, 0.03, 1.0);
-diffuseColor.rgb *= 1.0 + uMicro2.y * sMottle * 2.0;
-float sHeight = sW * sB.z * sPat.y + uMicro.y * sGrain;
+// Блёстки цинка (spangle) горячего цинкования: кристаллы ~мм, у каждого своя шероховатость, яркость
+// и наклон грани — соседние кристаллы ловят свет по-разному. Границы зёрен шероховатее и чуть утоплены.
+// Рецепт — mat.lab.proto-2 «galvanized» (ячейки, тон и шероховатость по id, +шероховатость на границах);
+// наклон грани по ячейке — наше дополнение: блеск «вспыхивает» по кристаллам при повороте.
+float sSpR = 0.0, sSpT = 0.0, sSpH = 0.0;
+if (uMicro2.w > 0.0) {
+  vec3 sQ = vMicroPos * uMicro2.w;
+  vec4 sC = sCell(sQ);
+  float sId = sHash(sC.xyz * 1.37 + 3.1);
+  float sFadeC = sFade(uMicro2.w, sFwP);
+  float sEdge = (1.0 - smoothstep(0.0, 0.05, sC.w)) * sFade(uMicro2.w * 10.0, sFwP);
+  sSpR = sFadeC * ((sId - 0.5) * 0.22 + 0.05 * sEdge);
+  sSpT = sFadeC * (sId - 0.5) * 0.1;
+  vec3 sDir = vec3(sHash(sC.xyz + 7.7), sHash(sC.xyz + 13.3), sHash(sC.xyz + 29.9)) - 0.5;
+  // Высота (мм) линейна внутри ячейки и плавно уходит в ноль у границы — без скачка на шве.
+  sSpH = sFadeC * (0.02 * dot(sQ - sC.xyz, sDir) * smoothstep(0.0, 0.3, sC.w) - 0.002 * sEdge) / uMicro2.w;
+}
+roughnessFactor = clamp(roughnessFactor + sW * (sA.x + sB.x * sPat.x) + uMicro.z * sGrain * 0.5 + uMicro2.x * sMottle + sSpR, 0.03, 1.0);
+diffuseColor.rgb *= (1.0 + uMicro2.y * sMottle * 2.0) * (1.0 + sSpT);
+float sHeight = sW * sB.z * sPat.y + uMicro.y * sGrain + sSpH;
 float sAniso = sW * sA.y;
 // Торец (нормаль вдоль оси): круговые риски сходятся в центре, и полная анизотропия рисует резкую
 // «звезду». На реальном торце она едва заметна — ослабляем в пять раз.
@@ -189,7 +220,7 @@ export function surfaceUniforms(d: MaterialDef): Record<string, THREE.IUniform> 
   const m = d.micro;
   return {
     uMicro: { value: new THREE.Vector4(m?.scale ?? 0, m?.bump ?? 0, m?.rough ?? 0, m?.mottle ?? 0) },
-    uMicro2: { value: new THREE.Vector4(m?.mottleAmp ?? 0, m?.tint ?? 0, d.cover ?? 0, 0) },
+    uMicro2: { value: new THREE.Vector4(m?.mottleAmp ?? 0, m?.tint ?? 0, d.cover ?? 0, m?.spangle ? 1 / m.spangle : 0) },
     uProcA: { value: vec4s(TABLE.a) },
     uProcB: { value: vec4s(TABLE.b) },
   };

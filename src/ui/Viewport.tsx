@@ -82,7 +82,10 @@ export function Viewport({ part, busy, error, ms, onEngine }: Props) {
   const set = (o: Partial<ViewOptions>) => setOpts((s) => ({ ...s, ...o }));
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#e3e5e8]">
+    <div
+      className="relative h-full w-full overflow-hidden bg-[#e3e5e8]"
+      data-viewport-state={error || glError ? 'error' : busy || !part ? 'busy' : 'ready'}
+    >
       <div ref={host} className="absolute inset-0" role="img" aria-label={t.viewport.canvas(part?.designation ?? '—')} />
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_58%,rgba(24,28,34,0.10)_100%)]" />
 

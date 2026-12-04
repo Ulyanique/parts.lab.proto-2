@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { auditCatalog, auditMaterials, auditPart, type Finding } from '../src/core/audit';
+import { auditAppearance, auditCatalog, auditMaterials, auditPart, type Finding } from '../src/core/audit';
 import { acrossCorners, flatsAcross } from '../src/utils/iso272';
 import { densityOf, REFERENCE_DENSITY } from '../src/utils/densities';
 import { MATERIALS } from '../src/catalog';
@@ -163,6 +163,47 @@ test('audit: catalog material densities match the reference table', () => {
   );
   assert.ok(densityOf('plain_steel') === 7.85);
   assert.ok(Object.keys(REFERENCE_DENSITY).length >= Object.keys(MATERIALS).length);
+});
+
+test('audit: appearance/1 — каталог материалов чист, типовые ошибки ловятся', () => {
+  assert.deepEqual(auditAppearance(MATERIALS as never), []);
+  const ok = { name: 'Сталь', color: '#8c9095', metalness: 1, roughness: 0.4, density: 7.85 };
+  assert.deepEqual(auditAppearance({ ok }), [], 'минимальный материал валиден');
+  const cases: [string, Record<string, unknown>, string][] = [
+    ['опечатка в ключе', { ...ok, rougness: 0.3 }, 'appearance-key'],
+    ['цвет без решётки', { ...ok, color: '8c9095' }, 'appearance-color'],
+    ['короткий hex', { ...ok, color: '#899' }, 'appearance-color'],
+    ['roughness > 1', { ...ok, roughness: 1.4 }, 'appearance-range'],
+    ['нет metalness', { ...ok, metalness: undefined }, 'appearance-range'],
+    ['cover < 0', { ...ok, cover: -0.1 }, 'appearance-range'],
+    [
+      'IOR плёнки вне three.js',
+      { ...ok, iridescence: 0.5, iridescenceIOR: 3, iridescenceThickness: [300, 400] },
+      'appearance-range',
+    ],
+    ['плёнка min > max', { ...ok, iridescenceThickness: [420, 300] }, 'appearance-range'],
+    ['радужность без диапазона плёнки', { ...ok, iridescence: 0.5 }, 'appearance-film'],
+    ['micro без поля', { ...ok, micro: { scale: 20, bump: 0.004, rough: 0.1, mottle: 3 } }, 'appearance-micro'],
+    [
+      'micro.bump как геометрия',
+      { ...ok, micro: { scale: 20, bump: 0.2, rough: 0.1, mottle: 3, mottleAmp: 0.05 } },
+      'appearance-micro',
+    ],
+    [
+      'опечатка в micro',
+      { ...ok, micro: { scale: 20, bump: 0.004, rough: 0.1, mottle: 3, mottleAmp: 0.05, tnt: 0.1 } },
+      'appearance-key',
+    ],
+    ['пустое имя', { ...ok, name: ' ' }, 'appearance-name'],
+  ];
+  for (const [what, m, code] of cases) {
+    const found = auditAppearance({ x: m }).map((f) => f.code);
+    assert.ok(found.includes(code), `${what}: ожидалась ${code}, получено ${found.join(', ') || 'ничего'}`);
+  }
+  assert.ok(
+    auditAppearance({ 'Zinc-Blue': ok }).some((f) => f.code === 'appearance-id'),
+    'id материала — [a-z0-9_]',
+  );
 });
 
 test('audit: catalog reports unknown references', () => {

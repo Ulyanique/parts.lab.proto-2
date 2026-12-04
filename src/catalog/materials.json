@@ -70,7 +70,8 @@
    "rough": 0.16,
    "mottle": 0.55,
    "mottleAmp": 0.2,
-   "tint": 0.04
+   "tint": 0.04,
+   "spangle": 2.5
   },
   "cover": 1.0
  },

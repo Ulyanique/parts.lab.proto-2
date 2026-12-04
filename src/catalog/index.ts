@@ -19,9 +19,10 @@ export interface MaterialDef {
   /**
    * Микрорельеф материала и покрытия (формат proto-2, принят proto-3): зерно `scale` (1/мм) и
    * высота `bump` (мм), вариация шероховатости `rough`, пятна `mottle` (1/мм) с амплитудой
-   * шероховатости `mottleAmp` и яркости `tint`.
+   * шероховатости `mottleAmp` и яркости `tint`; `spangle` — средний размер кристалла блёсток цинка, мм
+   * (горячее цинкование; 0 или нет — без блёсток).
    */
-  micro?: { scale: number; bump: number; rough: number; mottle: number; mottleAmp: number; tint?: number };
+  micro?: { scale: number; bump: number; rough: number; mottle: number; mottleAmp: number; tint?: number; spangle?: number };
   /**
    * Насколько покрытие скрывает следы обработки (src/render/processLooks.ts), 0…1:
    * 0 — голый металл, 0,6 — гальванический цинк 8 мкм, 1 — горячий цинк, полимеры, керамика.

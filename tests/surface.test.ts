@@ -216,6 +216,20 @@ test('materials: у каждого материала есть микрорел�
   assert.equal((surfaceUniforms(MATERIALS.rubber_nbr).uMicro2.value as THREE.Vector4).z, 1);
 });
 
+test('materials: блёстки цинка только у горячего цинкования, uMicro2.w = 1 / размер кристалла', () => {
+  // Остальные материалы не платят за ячейки Вороного: при w = 0 ветка шейдера пропускается.
+  for (const [key, d] of Object.entries(MATERIALS)) {
+    const w = (surfaceUniforms(d).uMicro2.value as THREE.Vector4).w;
+    if (key === 'hdg') assert.ok(Math.abs(w - 1 / 2.5) < 1e-12, `hdg: ${w}`);
+    else assert.equal(w, 0, key);
+  }
+  const { fragment } = patchShader(THREE.ShaderLib.physical.vertexShader, THREE.ShaderLib.physical.fragmentShader);
+  assert.ok(fragment.includes('vec4 sCell(vec3 p)'));
+  assert.ok(fragment.includes('if (uMicro2.w > 0.0)'));
+  assert.ok(/float sHeight = [^;]*\+ sSpH;/.test(fragment), 'наклон граней кристаллов входит в высоту микрорельефа');
+  assert.ok(/roughnessFactor = clamp\([^;]*\+ sSpR, /.test(fragment), 'шероховатость по кристаллам');
+});
+
 test('shader: вставки находят свои места в шейдере MeshPhysicalMaterial текущей версии three.js', () => {
   const { vertex, fragment } = patchShader(
     THREE.ShaderLib.physical.vertexShader,
