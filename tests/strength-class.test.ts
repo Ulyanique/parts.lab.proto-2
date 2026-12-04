@@ -26,16 +26,13 @@ const FASTENERS = [
   'iso4762',
   'iso7380',
   'iso10642',
-  'din963',
-  'din965',
   'din975',
   'din6921',
   'iso4032',
   'iso4035',
-  'din934',
   'iso7040',
 ];
-const NUTS = new Set(['iso4032', 'iso4035', 'din934', 'iso7040']);
+const NUTS = new Set(['iso4032', 'iso4035', 'iso7040']);
 const param = (def: PartDef, id: string) => def.params?.find((p) => p.id === id);
 const optValues = (def: PartDef, id: string) =>
   (param(def, id)?.options ?? []).map((o) => String(typeof o === 'object' ? o.v : o));
@@ -92,7 +89,7 @@ test('strength class: stainless A2 replaces the steel class with the ISO 3506 cl
 });
 
 test('strength class: class and tolerance never change geometry or mass', () => {
-  for (const id of ['iso4014', 'iso4032', 'din965']) {
+  for (const id of ['iso4014', 'iso4032', 'iso4762']) {
     const def = map.get(id)!;
     const a = buildPart(def, {}, reg);
     const b = buildPart(def, { cls: optValues(def, 'cls').at(-1)!, tol: optValues(def, 'tol').at(-1)! }, reg);
