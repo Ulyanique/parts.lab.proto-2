@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import * as THREE from 'three';
 import { buildPart } from '../src/core/build';
+import { auditGeometry, isClosedSolid } from '../src/core/topology';
 import type { PartDef, Registry } from '../src/core/types';
 
 const dir = path.resolve('src/catalog/parts');
@@ -19,40 +19,7 @@ const reg: Registry = {
   materialName: (m) => mats[m]?.name ?? m,
 };
 
-function countOpenEdges(g: THREE.BufferGeometry): { open: number; nonman: number; degen: number } {
-  const p = g.attributes.position;
-  const idx = g.index!;
-  const key = (i: number) => `${Math.round(p.getX(i) * 1e3)},${Math.round(p.getY(i) * 1e3)},${Math.round(p.getZ(i) * 1e3)}`;
-  const ids = new Map<string, number>();
-  const vid = (i: number) => {
-    const k = key(i);
-    if (!ids.has(k)) ids.set(k, ids.size);
-    return ids.get(k)!;
-  };
-  const edges = new Map<string, number>();
-  let degen = 0;
-  for (let i = 0; i < idx.count; i += 3) {
-    const a = vid(idx.getX(i)), b = vid(idx.getX(i + 1)), c = vid(idx.getX(i + 2));
-    if (a === b || b === c || a === c) { degen++; continue; }
-    for (const [u, v] of [[a, b], [b, c], [c, a]]) {
-      const k = `${u}>${v}`;
-      edges.set(k, (edges.get(k) ?? 0) + 1);
-    }
-  }
-  let open = 0, nonman = 0;
-  for (const [k, n] of edges) {
-    const [u, v] = k.split('>');
-    if (n !== (edges.get(`${v}>${u}`) ?? 0)) open++;
-    if (n > 1) nonman++;
-  }
-  return { open, nonman, degen };
-}
 
-// Полностью замкнутые детали (без резьбы/CSG/сепараторов) — строгая проверка.
-const STRICT_CLOSED_IDS = new Set([
-  'din127b', 'din5402', 'din6885', 'iso2338', 'iso3290', 'iso3601',
-  'iso7089', 'iso7093', 'din2093', 'din471', 'din472',
-]);
 
 // Известные незамкнутости, которые требуют отдельного эпика «твёрдое тело резьбы/CSG».
 // Категория 'known-open': компонент с указанным префиксом имени допускает open>0.
@@ -86,6 +53,7 @@ const KNOWN_OPEN: { id: string; component: string; why: string }[] = [
 ];
 
 test('catalog: all parts build with positive volume and mass', () => {
+  const openSeen = new Set<string>();
   const hasThreadNode = (node: unknown): boolean => {
     if (!node || typeof node !== 'object') return false;
     if (Array.isArray(node)) return node.some(hasThreadNode);
@@ -109,26 +77,24 @@ test('catalog: all parts build with positive volume and mass', () => {
     assert.ok(built.volume > 0, `${def.id}: volume must be > 0`);
     assert.ok(built.mass > 0, `${def.id}: mass must be > 0`);
     for (const m of built.meshes) {
-      const t = countOpenEdges(m.geometry);
-      if (STRICT_CLOSED_IDS.has(def.id)) {
-        assert.equal(t.open, 0, `${def.id}/${m.name}: open edges must be 0`);
-        assert.equal(t.nonman, 0, `${def.id}/${m.name}: non-manifold edges must be 0`);
-        assert.equal(t.degen, 0, `${def.id}/${m.name}: degenerate triangles must be 0`);
-      } else {
-        // Для всех остальных деталей: компонент either строго замкнут,
-        // либо занесён в KNOWN_OPEN с причиной.
-        const known = KNOWN_OPEN.find((k) => k.id === def.id && m.name.startsWith(k.component));
-        if (!known) {
-          assert.equal(t.open, 0, `${def.id}/${m.name}: open edges must be 0 (не в KNOWN_OPEN)`);
-        } else {
-          // known-open: topology-ограничения сняты — компонент документирован в
-          // KNOWN_OPEN с причиной (open/nonman/degen допустимы). Проверка:
-          // компонент обязан быть либо строго замкнутым, либо занесён в список.
-          assert.ok(known, `${def.id}/${m.name}: open>0, но компонент не в KNOWN_OPEN`);
-        }
-      }
+      // общий аудит экосистемы (parts.lab.topology-fixtures/v1); сварка 1e-3 мм — вершины,
+      // разрезанные по нормалям, считаются одной
+      const t = auditGeometry(m.geometry, { weld: 1e-3 });
+      assert.equal(t.invalid, 0, `${def.id}/${m.name}: некорректные индексы/координаты`);
+      if (isClosedSolid(t)) continue;
+      const known = KNOWN_OPEN.find((k) => k.id === def.id && m.name.startsWith(k.component));
+      assert.ok(
+        known,
+        `${def.id}/${m.name}: тело не замкнуто (open=${t.openEdges}, nonman=${t.nonManifoldEdges}, ` +
+          `winding=${t.inconsistentWindingEdges}, degen=${t.degenerate}) и не занесено в KNOWN_OPEN`,
+      );
+      openSeen.add(`${known.id}/${known.component}`);
     }
     for (const m of built.meshes) m.geometry.dispose();
+  }
+  // запись KNOWN_OPEN без реально незамкнутого тела устарела — убрать её из списка
+  for (const k of KNOWN_OPEN) {
+    assert.ok(openSeen.has(`${k.id}/${k.component}`), `KNOWN_OPEN устарел: ${k.id}/${k.component} уже замкнут — удалите запись`);
   }
 });
 

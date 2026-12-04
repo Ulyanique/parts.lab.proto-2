@@ -5,6 +5,7 @@ import type { BomItem, BuiltPart, ParamState, PartDef } from '@/core/types';
 import type { Val } from '@/core/expr';
 import type { PartPreset } from '@/utils/presets';
 import { fmtNum } from '@/i18n';
+import { copyText } from '@/utils/clipboard';
 
 type Tab = 'params' | 'dims' | 'bom' | 'json';
 
@@ -91,6 +92,12 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
   const [presetsOpen, setPresetsOpen] = useState(false);
   const [jsonErr, setJsonErr] = useState<string | null>(null);
   const [exportMore, setExportMore] = useState(false);
+  const [linkState, setLinkState] = useState<'idle' | 'ok' | 'fail'>('idle');
+  useEffect(() => {
+    if (linkState === 'idle') return;
+    const t = setTimeout(() => setLinkState('idle'), 1800);
+    return () => clearTimeout(t);
+  }, [linkState]);
   useEffect(() => { setDraft(JSON.stringify(def, null, 2)); setJsonErr(null); }, [def]);
 
   const size = useMemo(() => (part ? bbox(part) : null), [part]);
@@ -160,6 +167,14 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
                     Сброс
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={async () => setLinkState((await copyText(location.href)) ? 'ok' : 'fail')}
+                  className="font-mono text-[10px] uppercase tracking-[0.1em] text-neutral-500 underline-offset-2 hover:text-neutral-900 hover:underline"
+                  title="Скопировать ссылку на эту конфигурацию (деталь, параметры, материалы)"
+                >
+                  <span aria-live="polite">{linkState === 'ok' ? 'Скопировано' : linkState === 'fail' ? 'Не удалось' : 'Ссылка'}</span>
+                </button>
               </div>
               {presetsOpen && (
                 <div className="mt-2">

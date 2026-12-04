@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import * as THREE from 'three';
 import { buildPart } from '../src/core/build';
+import { auditGeometry } from '../src/core/topology';
 import type { PartDef, Registry } from '../src/core/types';
 
 const dir = path.resolve('src/catalog/parts');
@@ -17,46 +18,6 @@ const reg: Registry = {
   materialName: (m) => mats[m]?.name ?? m,
 };
 
-function topo(g: THREE.BufferGeometry) {
-  const p = g.attributes.position;
-  const idx = g.index!;
-  const key = (i: number) =>
-    `${Math.round(p.getX(i) * 1e3)},${Math.round(p.getY(i) * 1e3)},${Math.round(p.getZ(i) * 1e3)}`;
-  const ids = new Map<string, number>();
-  const vid = (i: number) => {
-    const k = key(i);
-    if (!ids.has(k)) ids.set(k, ids.size);
-    return ids.get(k)!;
-  };
-  const edges = new Map<string, number>();
-  let degenerate = 0;
-  for (let i = 0; i < idx.count; i += 3) {
-    const a = vid(idx.getX(i)),
-      b = vid(idx.getX(i + 1)),
-      c = vid(idx.getX(i + 2));
-    if (a === b || b === c || a === c) {
-      degenerate++;
-      continue;
-    }
-    for (const [u, v] of [
-      [a, b],
-      [b, c],
-      [c, a],
-    ]) {
-      const k = `${u}>${v}`;
-      edges.set(k, (edges.get(k) ?? 0) + 1);
-    }
-  }
-  let open = 0,
-    nonman = 0;
-  for (const [k, n] of edges) {
-    const [u, v] = k.split('>');
-    const rev = edges.get(`${v}>${u}`) ?? 0;
-    if (n !== rev) open++;
-    if (n > 1) nonman++;
-  }
-  return { open, nonman, degenerate };
-}
 
 const only = process.argv[2];
 const inputs: Record<string, Record<string, string | number>[]> = JSON.parse(process.argv[3] ?? '{}');
@@ -82,10 +43,14 @@ for (const def of parts) {
       for (const m of b.meshes) {
         if (seen.has(m.geometry)) continue;
         seen.add(m.geometry);
-        const t = topo(m.geometry);
+        const t = auditGeometry(m.geometry, { weld: 1e-3 });
         console.log(
-          `   ${m.name.padEnd(22)} vol=${m.volume.toFixed(2).padStart(10)} open=${t.open} nonman=${t.nonman} degen=${t.degenerate} tris=${m.geometry.index!.count / 3}`,
+          `   ${m.name.padEnd(22)} vol=${m.volume.toFixed(2).padStart(10)} open=${t.openEdges} nonman=${t.nonManifoldEdges} winding=${t.inconsistentWindingEdges} degen=${t.degenerate} tris=${t.triangles}`,
         );
+        if (t.invalid > 0) {
+          failures++;
+          console.error(`!! ${def.id}/${m.name}: invalid=${t.invalid}`);
+        }
       }
     } catch (e) {
       failures++;

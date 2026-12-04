@@ -1,0 +1,264 @@
+{
+  "$comment": "Общий набор примеров топологии экосистемы parts.lab. Источник: parts.lab.proto-4, ветка arena/7dce8045-parts-lab-proto-4, коммит 01e0a92, src/engine/topology/fixtures.json. Копируется без изменений; ожидаемые значения не правятся под реализацию.",
+  "schemaVersion": "parts.lab.topology-fixtures/v1",
+  "units": "mm",
+  "cases": [
+    {
+      "id": "closed-tetrahedron",
+      "positions": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "indices": [
+        0,
+        2,
+        1,
+        0,
+        1,
+        3,
+        0,
+        3,
+        2,
+        1,
+        2,
+        3
+      ],
+      "expected": {
+        "triangles": 4,
+        "edges": 6,
+        "openEdges": 0,
+        "nonManifoldEdges": 0,
+        "inconsistentWindingEdges": 0,
+        "degenerate": 0,
+        "duplicateTriangles": 0,
+        "invalid": 0
+      }
+    },
+    {
+      "id": "missing-face",
+      "positions": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "indices": [
+        0,
+        2,
+        1,
+        0,
+        1,
+        3,
+        0,
+        3,
+        2
+      ],
+      "expected": {
+        "openEdges": 3,
+        "nonManifoldEdges": 0,
+        "inconsistentWindingEdges": 0
+      }
+    },
+    {
+      "id": "flipped-face-is-not-a-hole",
+      "positions": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "indices": [
+        0,
+        1,
+        2,
+        0,
+        1,
+        3,
+        0,
+        3,
+        2,
+        1,
+        2,
+        3
+      ],
+      "expected": {
+        "openEdges": 0,
+        "nonManifoldEdges": 0,
+        "inconsistentWindingEdges": 3
+      }
+    },
+    {
+      "id": "three-faces-on-an-edge",
+      "positions": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -1,
+        0
+      ],
+      "indices": [
+        0,
+        1,
+        2,
+        1,
+        0,
+        3,
+        0,
+        1,
+        4
+      ],
+      "expected": {
+        "openEdges": 6,
+        "nonManifoldEdges": 1,
+        "inconsistentWindingEdges": 0
+      }
+    },
+    {
+      "id": "duplicate-face",
+      "positions": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "indices": [
+        0,
+        2,
+        1,
+        0,
+        1,
+        3,
+        0,
+        3,
+        2,
+        1,
+        2,
+        3,
+        0,
+        2,
+        1
+      ],
+      "expected": {
+        "openEdges": 0,
+        "nonManifoldEdges": 3,
+        "duplicateTriangles": 1
+      }
+    },
+    {
+      "id": "collinear-face",
+      "positions": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        2,
+        0,
+        0
+      ],
+      "indices": [
+        0,
+        1,
+        2
+      ],
+      "expected": {
+        "openEdges": 0,
+        "degenerate": 1
+      }
+    },
+    {
+      "id": "invalid-index",
+      "positions": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      "indices": [
+        0,
+        1,
+        3
+      ],
+      "expected": {
+        "invalid": 1
+      }
+    },
+    {
+      "id": "sub-tolerance-thin-triangle-is-real",
+      "positions": [
+        0,
+        0,
+        0,
+        1e-06,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      "indices": [
+        0,
+        1,
+        2
+      ],
+      "expected": {
+        "openEdges": 3,
+        "degenerate": 0
+      },
+      "weldedExpected": {
+        "openEdges": 0,
+        "degenerate": 1
+      }
+    }
+  ]
+}
