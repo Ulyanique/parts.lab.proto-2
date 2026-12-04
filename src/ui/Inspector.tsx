@@ -4,6 +4,7 @@ import { MATERIALS } from '@/catalog';
 import type { BomItem, BuiltPart, ParamState, PartDef } from '@/core/types';
 import type { Val } from '@/core/expr';
 import type { PartPreset } from '@/utils/presets';
+import { fmtNum } from '@/i18n';
 
 type Tab = 'params' | 'dims' | 'bom' | 'json';
 
@@ -47,10 +48,7 @@ interface Props {
   onResetParams: () => void;
 }
 
-const num = (v: number, d = 3) => {
-  if (!Number.isFinite(v)) return '—';
-  return String(Math.round(v * 10 ** d) / 10 ** d).replace('.', ',');
-};
+const num = (v: number, d = 3) => fmtNum(v, d);
 
 const Label = ({ children }: { children: React.ReactNode }) => (
   <div className="mb-1 font-mono text-[10px] uppercase tracking-[0.14em] text-neutral-500">{children}</div>
@@ -106,20 +104,40 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
         {def.sub && <div className="mt-0.5 text-[11px] text-neutral-500">{def.sub}</div>}
       </div>
 
-      <div className="flex shrink-0 border-b border-neutral-200">
+      <div
+        role="tablist"
+        aria-label="Разделы детали"
+        className="flex shrink-0 border-b border-neutral-200"
+        onKeyDown={(e) => {
+          // WAI-ARIA Tabs: стрелки / Home / End переключают вкладки
+          const i = tabs.findIndex(([id]) => id === tab);
+          const n = tabs.length;
+          const next = e.key === 'ArrowRight' ? (i + 1) % n : e.key === 'ArrowLeft' ? (i - 1 + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1;
+          if (next < 0) return;
+          e.preventDefault();
+          setTab(tabs[next][0]);
+          document.getElementById(`tab-${tabs[next][0]}`)?.focus();
+        }}
+      >
         {tabs.map(([id, name]) => (
           <button
             key={id}
+            id={`tab-${id}`}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            aria-controls="inspector-panel"
+            tabIndex={tab === id ? 0 : -1}
             onClick={() => setTab(id)}
             className={`relative h-9 flex-1 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors ${tab === id ? 'text-neutral-900' : 'text-neutral-400 hover:text-neutral-700'}`}
           >
             {name}
-            {tab === id && <span className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-neutral-900" />}
+            {tab === id && <span aria-hidden="true" className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-neutral-900" />}
           </button>
         ))}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div id="inspector-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="min-h-0 flex-1 overflow-y-auto">
         {tab === 'params' && (
           <div className="space-y-4 px-4 py-4">
             <div className="border-b border-neutral-200 pb-3">
@@ -164,7 +182,7 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
                       {presets.map((p) => (
                         <span key={p.name} className="inline-flex items-center border border-neutral-300 bg-neutral-50 text-[11px]">
                           <button onClick={() => onLoadPreset(p)} className="px-2 py-0.5 hover:bg-neutral-200">{p.name}</button>
-                          <button onClick={() => onDeletePreset(p.name)} className="border-l border-neutral-300 px-1.5 py-0.5 text-neutral-500 hover:bg-red-50 hover:text-red-700" title="Удалить">×</button>
+                          <button onClick={() => onDeletePreset(p.name)} className="border-l border-neutral-300 px-1.5 py-0.5 text-neutral-500 hover:bg-red-50 hover:text-red-700" title="Удалить" aria-label={`Удалить пресет «${p.name}»`}>×</button>
                         </span>
                       ))}
                     </div>

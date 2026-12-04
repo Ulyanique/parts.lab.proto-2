@@ -76,3 +76,21 @@ input[type='range'] { accent-color: #111; }
 *::-webkit-scrollbar-track { background: transparent; }
 canvas { outline: none; touch-action: none; }
 }
+
+/* Доступность: видимый фокус с клавиатуры для всех интерактивных элементов без собственного стиля */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid #171717;
+  outline-offset: 2px;
+}
+
+/* prefers-reduced-motion: без анимаций и плавных переходов (камера — см. Engine.fit) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

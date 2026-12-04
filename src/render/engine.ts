@@ -91,12 +91,24 @@ export class Engine {
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(host);
     this.resize();
-    const loop = () => {
-      this.raf = requestAnimationFrame(loop);
-      this.tick();
-    };
-    loop();
+    // Цикл отрисовки останавливается, пока вкладка скрыта (экономия CPU/GPU и батареи).
+    document.addEventListener('visibilitychange', this.onVisibility);
+    this.loop();
   }
+
+  private readonly loop = () => {
+    this.raf = requestAnimationFrame(this.loop);
+    this.tick();
+  };
+
+  private readonly onVisibility = () => {
+    cancelAnimationFrame(this.raf);
+    this.raf = 0;
+    if (!document.hidden) {
+      this.dirty = true;
+      this.loop();
+    }
+  };
 
   resize() {
     const w = Math.max(2, this.host.clientWidth), h = Math.max(2, this.host.clientHeight);
@@ -203,8 +215,14 @@ export class Engine {
   }
 
   fit(animate: boolean) {
+    // prefers-reduced-motion: перелёт камеры заменяется мгновенной сменой вида
+    if (animate && prefersReducedMotion()) animate = false;
     const R = this.radius;
-    const dist = (R / Math.sin((this.camera.fov * Math.PI) / 360)) * 1.12;
+    // вписываем сферу радиуса R по меньшему из углов обзора: в портретной ориентации (телефон)
+    // ограничивает горизонтальный угол, иначе деталь обрезается по бокам
+    const vHalf = (this.camera.fov * Math.PI) / 360;
+    const hHalf = Math.atan(Math.tan(vHalf) * this.camera.aspect);
+    const dist = (R / Math.sin(Math.min(vHalf, hHalf))) * 1.12;
     const az = (this.view[0] * Math.PI) / 180, el = (this.view[1] * Math.PI) / 180;
     const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
     const to = this.center.clone().add(dir.multiplyScalar(dist));
@@ -271,10 +289,18 @@ export class Engine {
 
   dispose() {
     cancelAnimationFrame(this.raf);
+    document.removeEventListener('visibilitychange', this.onVisibility);
+    this.scene.environment?.dispose();
+    this.scene.environment = null;
     this.ro.disconnect();
     this.controls.dispose();
     this.composer.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
+}
+
+/** Пользователь просит минимум анимации (настройка ОС / браузера). */
+export function prefersReducedMotion(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
