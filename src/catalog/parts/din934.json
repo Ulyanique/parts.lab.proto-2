@@ -8,11 +8,41 @@
     { "code": "ISO 4032", "rel": "≈", "note": "высота m по DIN 934 чуть больше, чем по ISO 4032" },
     { "code": "ГОСТ 5915-86", "rel": "≈" }
   ],
-  "designation": "Гайка {size} {std}",
+  "designation": "Гайка {size}{if(tol=='6H','','-'+tol)} {std} – {if(mat_body=='stainless_a2','A2-70',cls)}",
   "vars": { "rcs": "0.55*d" },
   "params": [
     { "id": "std", "label": "Стандарт", "type": "variant" },
-    { "id": "size", "label": "Резьба", "type": "select", "fromTable": true, "key": true, "default": "M8" }
+    { "id": "size", "label": "Резьба", "type": "select", "fromTable": true, "key": true, "default": "M8" },
+    {
+      "id": "cls",
+      "label": "Класс прочности (сталь)",
+      "type": "select",
+      "options": [
+        "8",
+        "10"
+      ],
+      "default": "8"
+    },
+    {
+      "id": "tol",
+      "label": "Поле допуска резьбы",
+      "type": "select",
+      "options": [
+        {
+          "v": "6H",
+          "label": "6H — средний (по умолчанию)"
+        },
+        {
+          "v": "5H",
+          "label": "5H — точный"
+        },
+        {
+          "v": "7H",
+          "label": "7H — грубый"
+        }
+      ],
+      "default": "6H"
+    }
   ],
   "variants": [
     { "id": "DIN 934" },
@@ -80,5 +110,8 @@
     "source": "DIN 934-1987-07",
     "manual": "d, P, s, m, dw, e — по таблице DIN 934; высота m больше, чем у ISO 4032"
   },
-  "display": { "rot": [0, -90, 0], "view": [-42, 26] }
+  "display": { "rot": [0, -90, 0], "view": [-42, 26] },
+  "notes": [
+    "Класс прочности — по DIN 934:1987 (ISO 898-2); для нержавеющей стали A2 в обозначении — класс по ISO 3506 (A2-70). Поле допуска резьбы — ISO 965-1; основное (6H) в обозначении не указывается. Класс и допуск влияют только на обозначение: геометрия построена по номиналу, масса не меняется."
+  ]
 }

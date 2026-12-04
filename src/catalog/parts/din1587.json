@@ -13,7 +13,7 @@
       "rel": "≈"
     }
   ],
-  "designation": "Гайка {d} DIN 1587",
+  "designation": "Гайка M{d} DIN 1587",
   "params": [
     {
       "id": "d",
