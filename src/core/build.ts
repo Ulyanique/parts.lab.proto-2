@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import { bool, evalExpr, num, type Scope, type Val } from './expr';
+import { nodeKey, type GeometryCache } from './geocache';
 import {
   arcPts, csg, euler, extrude, mergeGeoms, prism, revolve, sweepHelix, thread, transformGeom, volumeOf,
   type Chamfer, type Contour, type ExtrudeShape, type P2, TAU,
@@ -297,7 +298,36 @@ function instancesOf(inst: InstDef | undefined, sc: Scope): THREE.Matrix4[] {
 
 /* ───────────────────────── сборка детали ───────────────────────── */
 
-interface Ctx { reg: Registry; cache: Map<string, BuiltPart>; depth: number }
+interface Ctx {
+  reg: Registry;
+  cache: Map<string, BuiltPart>;
+  depth: number;
+  /** Необязательный кэш геометрии узлов между сборками (воркер держит один на всю сессию). */
+  geo?: GeometryCache;
+}
+
+function cachedNode(node: NodeDef, scope: Scope, N: number, cache?: GeometryCache): THREE.BufferGeometry {
+  if (!cache) return buildNode(node, scope, N);
+  const key = nodeKey(node, scope, N);
+  if (key === null) return buildNode(node, scope, N);
+  let g = cache.get(key);
+  if (!g) {
+    g = buildNode(node, scope, N);
+    cache.set(key, g);
+  }
+  return g;
+}
+
+/** Сборка с кэшем геометрии между вызовами: повторные сборки с тем же формообразованием мгновенны. */
+export function buildPartCached(
+  def: PartDef,
+  input: Record<string, Val>,
+  reg: Registry,
+  matOverride: Record<string, string>,
+  geo: GeometryCache,
+): BuiltPart {
+  return buildPart(def, input, reg, matOverride, { reg, cache: new Map(), depth: 0, geo });
+}
 
 export function buildPart(
   def: PartDef,
@@ -361,7 +391,7 @@ export function buildPart(
       continue;
     }
     if (!comp.node) throw new Error(`Компонент «${comp.name}» без геометрии`);
-    const geo = buildNode(comp.node, scope, N);
+    const geo = cachedNode(comp.node, scope, N, ctx.geo);
     const mat = matOf(comp.material);
     const vol = volumeOf(geo);
     for (let i = 0; i < qty; i++) {

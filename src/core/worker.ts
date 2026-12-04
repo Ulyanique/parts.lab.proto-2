@@ -1,5 +1,6 @@
 import { makeRegistry } from '@/catalog';
-import { buildPart } from './build';
+import { buildPart, buildPartCached } from './build';
+import { createGeometryCache } from './geocache';
 import { checkInputLimits } from './limits';
 import type { Registry } from './types';
 import type { Val } from './expr';
@@ -56,6 +57,8 @@ export interface WorkerErr {
 /** Каталог и registry, переданные один раз при инициализации. */
 let reg: Registry | null = null;
 let catalog: PartDef[] = [];
+/** Кэш геометрии узлов на всю сессию воркера: смена материала/класса/допуска не пересобирает CSG и резьбу. */
+const geoCache = createGeometryCache();
 
 function ensureInit(): Registry {
   if (!reg) {
@@ -76,6 +79,7 @@ export function handleWorkerMessage(
   if ((data as WorkerInit).type === 'init') {
     catalog = (data as WorkerInit).catalog;
     reg = makeRegistry(catalog);
+    geoCache.clear();
     return;
   }
   const { reqId, def, input, matSel } = data as WorkerReq;
@@ -88,7 +92,7 @@ export function handleWorkerMessage(
       throw new Error(limitErrs.map((x) => `${x.code}: ${x.message}`).join('; '));
     }
     const t0 = performance.now();
-    const built = buildPart(def, input, ensureInit(), matSel);
+    const built = buildPartCached(def, input, ensureInit(), matSel, geoCache);
     const ms = Math.round(performance.now() - t0);
 
     const transfer: Transferable[] = [];
@@ -109,7 +113,7 @@ export function handleWorkerMessage(
       if (nor) transfer.push(nor.buffer);
       if (idx) transfer.push(idx.buffer);
 
-      m.geometry.dispose();
+      // геометрия может жить в geoCache — не освобождаем (в воркере dispose и так без GPU-эффекта)
 
       return {
         name: m.name,

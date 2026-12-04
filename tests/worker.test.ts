@@ -107,3 +107,23 @@ test('worker: repeated builds with same input are independent (no cross-talk)', 
   assert.equal(second.reqId, 11, 'reqId echoed');
   assert.equal(second.part.triangles, first.part.triangles, 'same input → same triangle count');
 });
+
+test('worker: material change reuses cached geometry and returns intact buffers', () => {
+  const { messages, run } = collectWorker();
+  run({ type: 'init', catalog: parts });
+  const def = map.get('iso15_6xxx')!; // подшипник — самая тяжёлая сборка каталога
+  run({ reqId: 1, def, input: {}, matSel: {} });
+  const slot = Object.keys(def.materials ?? {})[0];
+  const alt = def.materials![slot].options.find((o) => o !== def.materials![slot].default)!;
+  run({ reqId: 2, def, input: {}, matSel: { [slot]: alt } });
+  run({ reqId: 3, def, input: {}, matSel: {} });
+  const [a, b, c] = messages as WorkerRes[];
+  assert.ok(a.ok && b.ok && c.ok);
+  assert.ok(b.ms <= Math.max(5, a.ms / 3), `смена материала без пересборки: ${b.ms} мс против ${a.ms} мс`);
+  assert.equal(b.part.triangles, a.part.triangles);
+  assert.notEqual(b.part.mass, a.part.mass);
+  // буферы третьего ответа целы (кэш не отдал «отсоединённые» массивы), данные идентичны первому
+  assert.equal(c.part.meshes.length, a.part.meshes.length);
+  assert.deepEqual(Array.from(c.part.meshes[0].pos.slice(0, 30)), Array.from(a.part.meshes[0].pos.slice(0, 30)));
+  assert.ok(Math.abs(c.part.mass - a.part.mass) < 1e-9);
+});
