@@ -20,7 +20,7 @@ const map = new Map(parts.map((p) => [p.id, p]));
 const mats = JSON.parse(fs.readFileSync('src/catalog/materials.json', 'utf8'));
 const reg: Registry = {
   part: (id) => map.get(id),
-  density: (m) => mats[m]?.density ?? 7.85,
+  density: (m) => mats[m]?.density ?? 7850,
   materialName: (m) => mats[m]?.name ?? m,
 };
 

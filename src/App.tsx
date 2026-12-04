@@ -16,6 +16,7 @@ import { Sidebar } from '@/ui/Sidebar';
 import { Viewport } from '@/ui/Viewport';
 import { Inspector, type ExportKind } from '@/ui/Inspector';
 import { ErrorBoundary } from '@/ui/ErrorBoundary';
+import { useTheme } from '@/ui/theme';
 import { t } from '@/i18n';
 
 const INITIAL = loadCatalog();
@@ -24,6 +25,7 @@ const BUILD_CACHE_SIZE = 32;
 
 export default function App() {
   const [catalog, setCatalog] = useState<PartDef[]>(INITIAL);
+  const { pref: themePref, theme, setPref: setThemePref } = useTheme();
   // Инициализация из URL: хэш содержит id детали и, возможно, параметры.
   const initialFromUrl = (() => {
     const state = decodeState(location.hash);
@@ -246,17 +248,17 @@ export default function App() {
   }, [part, def]);
 
   return (
-    <div className="relative grid h-full w-full grid-cols-[256px_minmax(0,1fr)_320px] bg-white text-neutral-900 max-xl:grid-cols-[220px_minmax(0,1fr)_288px] max-lg:grid-cols-1">
+    <div className="relative grid h-full w-full grid-cols-[256px_minmax(0,1fr)_320px] bg-panel text-ink-strong max-xl:grid-cols-[220px_minmax(0,1fr)_288px] max-lg:grid-cols-1">
       <div id="panel-catalog" className={`max-lg:absolute max-lg:inset-y-0 max-lg:left-0 max-lg:z-30 max-lg:w-[280px] max-lg:shadow-xl ${panels.left ? '' : 'max-lg:hidden'} min-h-0`}>
-        <Sidebar catalog={catalog} sel={def.id} onSel={(id) => { setSel(id); setPanels({ left: false, right: false }); }} query={query} onQuery={setQuery} />
+        <Sidebar themePref={themePref} onThemePref={setThemePref} catalog={catalog} sel={def.id} onSel={(id) => { setSel(id); setPanels({ left: false, right: false }); }} query={query} onQuery={setQuery} />
       </div>
       <main className="relative min-h-0 min-w-0">
         <ErrorBoundary scope="3D-вид" compact>
-          <Viewport part={part} busy={busy} error={error} ms={ms} onEngine={(e) => (engine.current = e)} />
+          <Viewport theme={theme} part={part} busy={busy} error={error} ms={ms} onEngine={(e) => (engine.current = e)} />
         </ErrorBoundary>
         <div className="absolute right-3 top-3 z-20 hidden gap-1.5 max-lg:flex">
-          <button type="button" aria-expanded={panels.left} aria-controls="panel-catalog" className="h-7 border border-neutral-900 bg-white px-2 font-mono text-[10px] uppercase" onClick={() => setPanels((p) => ({ left: !p.left, right: false }))}>{t.layout.catalog}</button>
-          <button type="button" aria-expanded={panels.right} aria-controls="panel-part" className="h-7 border border-neutral-900 bg-white px-2 font-mono text-[10px] uppercase" onClick={() => setPanels((p) => ({ right: !p.right, left: false }))}>{t.layout.part}</button>
+          <button type="button" aria-expanded={panels.left} aria-controls="panel-catalog" className="h-control border border-ink-strong bg-panel px-2 font-mono text-[10px] uppercase" onClick={() => setPanels((p) => ({ left: !p.left, right: false }))}>{t.layout.catalog}</button>
+          <button type="button" aria-expanded={panels.right} aria-controls="panel-part" className="h-control border border-ink-strong bg-panel px-2 font-mono text-[10px] uppercase" onClick={() => setPanels((p) => ({ right: !p.right, left: false }))}>{t.layout.part}</button>
         </div>
       </main>
       <div id="panel-part" className={`max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-30 max-lg:w-[320px] max-lg:shadow-xl ${panels.right ? '' : 'max-lg:hidden'} min-h-0`}>

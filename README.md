@@ -41,12 +41,14 @@ npm test             # Юнит- и интеграционные тесты (в�
 npm run audit        # Соответствие каталога стандартам (коды, checked, таблицы, резьба)
 npm run selftest     # Headless-проверка сборки и топологии всех деталей каталога
 npm run build        # Продакшн-сборка (dist/index.html + worker)
-npm run verify       # typecheck + тесты + аудит + selftest одной командой
+npm run tokens       # LABS-токены: CSS собран из tokens.json, контраст WCAG в обеих темах, уникальность клавиш
+npm run verify       # tokens + typecheck + lint + тесты + аудит + selftest одной командой
 ```
 
 ## Документация
 
 - [AGENTS.md](./AGENTS.md) — архитектурный стандарт модульности и правила разработки.
 - [docs/labs/](./docs/labs/README.md) — копия общих стандартов экосистемы LABS (каноническая папка обмена — Google Drive `arena.ai/LABS`); заметки обмена — [docs/exchange/](./docs/exchange/).
+- [docs/labs/DECISIONS.md](./docs/labs/DECISIONS.md) — принятые решения LABS (форма UI, темы, плотность, правило конфликтов); [standards/](./standards/) — токены (DTCG, две темы) и раскладка клавиш LABS, из которых собран интерфейс.
 - [CONTRIBUTING.md](./CONTRIBUTING.md) — руководство по внесению изменений и оформлению PR.
 - [src/catalog/README.md](./src/catalog/README.md) — формат JSON-описания деталей.

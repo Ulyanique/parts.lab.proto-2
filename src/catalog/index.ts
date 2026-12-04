@@ -1,6 +1,7 @@
 import type { PartDef, Registry } from '@/core/types';
 import materialsJson from './materials.json';
 import { validateCatalog } from './validate';
+import { DEFAULT_DENSITY, densityKgM3 } from '@/utils/densities';
 
 /** Каталог: каждый JSON из parts/ — отдельная деталь или сборка. */
 let modules: Record<string, PartDef> = {};
@@ -11,7 +12,9 @@ try {
 }
 
 export interface MaterialDef {
-  name: string; color: string; metalness: number; roughness: number; density: number;
+  name: string; color: string; metalness: number; roughness: number;
+  /** плотность, кг/м³ (LABS-019); старые кг/дм³ принимаются при чтении */
+  density: number;
   clearcoat?: number; clearcoatRoughness?: number; iridescence?: number;
   iridescenceIOR?: number;
   /** диапазон толщины плёнки покрытия, нм: шейдер берёт точку диапазона по пятнам (радужный хромат) */
@@ -79,7 +82,7 @@ export function makeRegistry(list: PartDef[]): Registry {
   const map = new Map(list.map((p) => [p.id, p]));
   return {
     part: (id) => map.get(id),
-    density: (m) => MATERIALS[m]?.density ?? 7.85,
+    density: (m) => densityKgM3(MATERIALS[m]?.density ?? DEFAULT_DENSITY),
     materialName: (m) => MATERIALS[m]?.name ?? m,
   };
 }

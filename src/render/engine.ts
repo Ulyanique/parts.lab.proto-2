@@ -4,6 +4,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { inverseNeutralToneMap } from './toneInverse';
 import type { BuiltPart } from '@/core/types';
 import { euler } from '@/core/geom';
 import { MATERIALS } from '@/catalog';
@@ -50,7 +51,8 @@ export class Engine {
     host.appendChild(r.domElement);
     r.domElement.style.display = 'block';
 
-    this.scene.background = new THREE.Color('#e3e5e8');
+    // фон — токен viewport-mid текущей темы (src/ui/theme.ts → setBackground); до вызова — светлый
+    this.scene.background = new THREE.Color('#eceef1');
     this.scene.environment = makeStudioEnvironment(r);
     this.scene.environmentIntensity = 1.0;
 
@@ -294,6 +296,25 @@ export class Engine {
   snapshot(): Promise<Blob | null> {
     this.composer.render();
     return new Promise((res) => this.renderer.domElement.toBlob((b) => res(b), 'image/png'));
+  }
+
+  /** Фон сцены (CSS-цвет токена темы). Некорректное значение игнорируется. */
+  setBackground(color: string) {
+    const bg = this.scene.background;
+    if (!color || !(bg instanceof THREE.Color)) return;
+    const c = new THREE.Color();
+    try {
+      c.setStyle(color);
+    } catch {
+      return;
+    }
+    // фон проходит через OutputPass: подаём цвет, который тональная кривая вернёт в цвет токена
+    const [r, g, b] = inverseNeutralToneMap([c.r, c.g, c.b]);
+    c.setRGB(r, g, b);
+    if (!c.equals(bg)) {
+      bg.copy(c);
+      this.dirty = true;
+    }
   }
 
   dispose() {

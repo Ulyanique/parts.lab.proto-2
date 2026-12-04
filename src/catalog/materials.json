@@ -4,7 +4,7 @@
   "color": "#bdc5cd",
   "metalness": 1,
   "roughness": 0.3,
-  "density": 7.85,
+  "density": 7850,
   "clearcoat": 0.12,
   "clearcoatRoughness": 0.35,
   "micro": {
@@ -22,7 +22,7 @@
   "color": "#cdb56e",
   "metalness": 1,
   "roughness": 0.27,
-  "density": 7.85,
+  "density": 7850,
   "clearcoat": 0.2,
   "clearcoatRoughness": 0.3,
   "iridescence": 0.5,
@@ -46,7 +46,7 @@
   "color": "#2c2e31",
   "metalness": 0.9,
   "roughness": 0.42,
-  "density": 7.85,
+  "density": 7850,
   "clearcoat": 0.35,
   "clearcoatRoughness": 0.32,
   "micro": {
@@ -63,7 +63,7 @@
   "color": "#a6abaf",
   "metalness": 1,
   "roughness": 0.55,
-  "density": 7.85,
+  "density": 7850,
   "micro": {
    "scale": 12,
    "bump": 0.012,
@@ -80,7 +80,7 @@
   "color": "#cdd0d3",
   "metalness": 1,
   "roughness": 0.27,
-  "density": 7.9,
+  "density": 7900,
   "micro": {
    "scale": 40,
    "bump": 0.002,
@@ -95,7 +95,7 @@
   "color": "#8c9095",
   "metalness": 1,
   "roughness": 0.4,
-  "density": 7.85,
+  "density": 7850,
   "micro": {
    "scale": 30,
    "bump": 0.003,
@@ -110,7 +110,7 @@
   "color": "#44474a",
   "metalness": 0.6,
   "roughness": 0.72,
-  "density": 7.85,
+  "density": 7850,
   "micro": {
    "scale": 26,
    "bump": 0.008,
@@ -125,7 +125,7 @@
   "color": "#d9bf7c",
   "metalness": 1,
   "roughness": 0.22,
-  "density": 8.44,
+  "density": 8440,
   "micro": {
    "scale": 36,
    "bump": 0.0025,
@@ -141,7 +141,7 @@
   "color": "#d0d4d9",
   "metalness": 1,
   "roughness": 0.4,
-  "density": 2.7,
+  "density": 2700,
   "micro": {
    "scale": 30,
    "bump": 0.004,
@@ -156,7 +156,7 @@
   "color": "#a9aeb3",
   "metalness": 1,
   "roughness": 0.3,
-  "density": 7.85,
+  "density": 7850,
   "micro": {
    "scale": 30,
    "bump": 0.003,
@@ -171,7 +171,7 @@
   "color": "#bcc0c4",
   "metalness": 1,
   "roughness": 0.26,
-  "density": 7.81,
+  "density": 7810,
   "micro": {
    "scale": 60,
    "bump": 0.0008,
@@ -186,7 +186,7 @@
   "color": "#bcc0c4",
   "metalness": 1,
   "roughness": 0.26,
-  "density": 7.81,
+  "density": 7810,
   "micro": {
    "scale": 60,
    "bump": 0.0008,
@@ -201,7 +201,7 @@
   "color": "#c4c8cc",
   "metalness": 1,
   "roughness": 0.27,
-  "density": 7.65,
+  "density": 7650,
   "micro": {
    "scale": 60,
    "bump": 0.0008,
@@ -216,7 +216,7 @@
   "color": "#25272b",
   "metalness": 0,
   "roughness": 0.1,
-  "density": 3.2,
+  "density": 3200,
   "clearcoat": 0.6,
   "clearcoatRoughness": 0.08,
   "cover": 1.0
@@ -226,7 +226,7 @@
   "color": "#9ea2a6",
   "metalness": 1,
   "roughness": 0.4,
-  "density": 7.85,
+  "density": 7850,
   "micro": {
    "scale": 24,
    "bump": 0.005,
@@ -241,7 +241,7 @@
   "color": "#c9a566",
   "metalness": 0,
   "roughness": 0.52,
-  "density": 1.32,
+  "density": 1320,
   "micro": {
    "scale": 18,
    "bump": 0.012,
@@ -257,7 +257,7 @@
   "color": "#2b58b8",
   "metalness": 0,
   "roughness": 0.55,
-  "density": 1.14,
+  "density": 1140,
   "micro": {
    "scale": 26,
    "bump": 0.01,
@@ -273,7 +273,7 @@
   "color": "#141414",
   "metalness": 0,
   "roughness": 0.78,
-  "density": 1.25,
+  "density": 1250,
   "micro": {
    "scale": 26,
    "bump": 0.01,
@@ -288,7 +288,7 @@
   "color": "#3a2616",
   "metalness": 0,
   "roughness": 0.7,
-  "density": 1.9,
+  "density": 1900,
   "micro": {
    "scale": 26,
    "bump": 0.01,
@@ -304,7 +304,7 @@
   "color": "#a3231f",
   "metalness": 0,
   "roughness": 0.62,
-  "density": 1.15,
+  "density": 1150,
   "micro": {
    "scale": 20,
    "bump": 0.008,

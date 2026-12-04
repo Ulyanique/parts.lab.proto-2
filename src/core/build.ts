@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { bool, evalExpr, num, type Scope, type Val } from './expr';
 import { nodeKey, type GeometryCache } from './geocache';
 import { assignSurface, defaultRules, rulesOf, type SurfaceSpec } from './surface';
+import { massG } from '../utils/densities';
 import {
   arcPts, csg, euler, extrude, mergeGeoms, prism, revolve, sweepHelix, thread, transformGeom, volumeOf,
   type Chamfer, type Contour, type ExtrudeShape, type P2, TAU,
@@ -411,14 +412,14 @@ export function buildPart(
       meshes.push({ name: comp.name, path: `${comp.name}${qty > 1 ? ' ' + (i + 1) : ''}`, material: mat, geometry: geo, matrix: mk(i), volume: vol });
     }
     children.push({
-      name: comp.name, qty, material: ctx.reg.materialName(mat),
-      mass: (vol / 1000) * ctx.reg.density(mat) * qty,
+      name: comp.name, qty, material: ctx.reg.materialName(mat), materialId: mat,
+      mass: massG(vol, ctx.reg.density(mat)) * qty,
     });
   }
 
   let mass = 0, volume = 0, triangles = 0;
   for (const m of meshes) {
-    mass += (m.volume / 1000) * ctx.reg.density(m.material);
+    mass += massG(m.volume, ctx.reg.density(m.material));
     volume += m.volume;
     triangles += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
   }
@@ -432,7 +433,7 @@ export function buildPart(
   return {
     def, meshes, mass, volume, designation, triangles,
     scope: scope as Record<string, string | number | boolean>, dims,
-    bom: { name: def.name, designation, standard: std, qty: 1, mass, material: children.length === 1 ? children[0].material : undefined, children: children.length > 1 || def.components.some((c) => c.ref) ? children : undefined },
+    bom: { name: def.name, designation, standard: std, qty: 1, mass, material: children.length === 1 ? children[0].material : undefined, materialId: children.length === 1 ? children[0].materialId : undefined, children: children.length > 1 || def.components.some((c) => c.ref) ? children : undefined },
   };
 }
 

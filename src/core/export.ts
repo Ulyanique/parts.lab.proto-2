@@ -202,7 +202,7 @@ export function exportBomCSV(part: BuiltPart): Blob {
       item.name,
       item.designation ?? '',
       item.standard ?? '',
-      item.material ? (MATERIALS[item.material]?.name ?? item.material) : '',
+      item.material ? (MATERIALS[item.materialId ?? item.material]?.name ?? item.material) : '',
       item.qty,
       item.mass.toFixed(2),
     ].map(esc).join(';'));

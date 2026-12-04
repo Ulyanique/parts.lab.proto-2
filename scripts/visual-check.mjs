@@ -13,8 +13,10 @@
  *   PARTS=all npm run visual                         — все детали каталога (по умолчанию — выборка)
  *   PARTS=iso4032,din1587 npm run visual             — заданные детали
  *   PARTS='iso4032?size=M20&m_body=hdg' npm run visual — деталь в заданном состоянии (как в ссылке)
+ *   THEMES=dark npm run visual                       — только тёмная тема (по умолчанию light,dark:
+ *                                                      обе темы LABS, docs/labs/DECISIONS.md D-5)
  *
- * Артефакты: screenshots/<id>.png и report.json (в .gitignore). Код выхода 1 — ошибка консоли, сбой сборки
+ * Артефакты: screenshots/<id>.png (<id>.dark.png — тёмная тема) и report.json (в .gitignore). Код выхода 1 — ошибка консоли, сбой сборки
  * детали или WebGL, пустой или однотонный кадр.
  */
 import { spawn, spawnSync } from 'node:child_process';
@@ -31,6 +33,14 @@ const PORT = 4998;
 // булевы операции (manifold), подшипник из нескольких тел, сборка-соединение.
 const SAMPLE = ['iso4014', 'iso4032', 'din1587', 'iso15_6xxx', 'din6885', 'joint_bolt'];
 const READY_TIMEOUT = 90_000;
+
+/** Темы прогона: системная настройка эмулируется через prefers-color-scheme (так же её видит пользователь). */
+function themesToCheck() {
+  const want = (process.env.THEMES ?? 'light,dark').split(',').map((s) => s.trim()).filter(Boolean);
+  const bad = want.filter((t) => t !== 'light' && t !== 'dark');
+  if (bad.length || !want.length) throw new Error(`THEMES: допустимы light и dark, получено «${process.env.THEMES}»`);
+  return want;
+}
 
 /** Элемент списка — id детали и, по желанию, состояние как в ссылке: `iso4032?size=M20&m_body=hdg`. */
 function partsToCheck() {
@@ -132,8 +142,9 @@ async function frameStats(page, r) {
   }, png);
 }
 
-async function checkPart(browser, base, id, calibrate = false) {
+async function checkPart(browser, base, id, theme, calibrate = false) {
   const page = await browser.newPage();
+  await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }]);
   const errors = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => {
@@ -141,7 +152,7 @@ async function checkPart(browser, base, id, calibrate = false) {
   });
   const t0 = Date.now();
   await page.goto(`${base}#${id}`, { waitUntil: 'networkidle0', timeout: 120_000 });
-  const shot = id.replace(/[^a-zA-Z0-9_.-]+/g, '_');
+  const shot = id.replace(/[^a-zA-Z0-9_.-]+/g, '_') + (theme === 'dark' ? '.dark' : '');
   let state = 'timeout';
   try {
     await page.waitForFunction(
@@ -172,6 +183,7 @@ async function checkPart(browser, base, id, calibrate = false) {
       rect: r ? { x: r.x, y: r.y, width: r.width, height: r.height } : null,
       designation: document.querySelector('[data-viewport-state] .font-mono')?.textContent ?? '',
       alert: document.querySelector('[data-viewport-state] [role=alert]')?.textContent ?? '',
+      scheme: getComputedStyle(document.documentElement).colorScheme,
     };
   });
   mkdirSync(SHOTS, { recursive: true });
@@ -189,6 +201,7 @@ async function checkPart(browser, base, id, calibrate = false) {
   const fail = [];
   if (!probe.canvas) fail.push('нет <canvas> во вьюпорте');
   if (!probe.gl2) fail.push('WebGL2 не создался');
+  if (probe.scheme !== theme) fail.push(`тема не применилась: color-scheme «${probe.scheme}», ожидалась «${theme}»`);
   if (state !== 'ready') fail.push(`состояние вьюпорта: ${state}${probe.alert ? ` (${probe.alert})` : ''}`);
   // Деталь занимает заметную часть кадра (fit) и не однотонна: есть свет, тень, микрорельеф.
   if (stats.detail < 0.01) fail.push(`в кадре нет детали: деталей изображения ${(stats.detail * 100).toFixed(2)} %`);
@@ -197,7 +210,7 @@ async function checkPart(browser, base, id, calibrate = false) {
     fail.push(`калибровка: пустой фон даёт ${(empty.detail * 100).toFixed(2)} % деталей — метрика не различает модель`);
   }
   if (errors.length) fail.push(...errors.slice(0, 5));
-  return { id, ms: Date.now() - t0, designation: probe.designation, ...stats, empty, fail };
+  return { id, theme, ms: Date.now() - t0, designation: probe.designation, ...stats, empty, fail };
 }
 
 async function main() {
@@ -206,19 +219,20 @@ async function main() {
   const report = [];
   try {
     const ids = partsToCheck();
+    const themes = themesToCheck();
     let base = process.env.BASE_URL;
     if (!base) {
       server = await startPreview();
       base = `http://127.0.0.1:${PORT}/`;
     }
-    console.log(`[visual] ${base} · деталей: ${ids.length}`);
+    console.log(`[visual] ${base} · деталей: ${ids.length} · темы: ${themes.join(', ')}`);
     browser = await launch();
-    for (const [i, id] of ids.entries()) {
-      const r = await checkPart(browser, base, id, i === 0);
+    for (const theme of themes) for (const [i, id] of ids.entries()) {
+      const r = await checkPart(browser, base, id, theme, i === 0);
       report.push(r);
       const mark = r.fail.length ? 'FAIL' : 'ok  ';
       console.log(
-        `[visual] ${mark} ${id.padEnd(12)} ${String(r.ms).padStart(6)} мс · детали ${(r.detail * 100).toFixed(1).padStart(5)} % · σ ${r.spread.toFixed(1).padStart(5)} · ${r.designation}`,
+        `[visual] ${mark} ${theme.padEnd(5)} ${id.padEnd(12)} ${String(r.ms).padStart(6)} мс · детали ${(r.detail * 100).toFixed(1).padStart(5)} % · σ ${r.spread.toFixed(1).padStart(5)} · ${r.designation}`,
       );
       if (r.empty)
         console.log(
@@ -229,7 +243,7 @@ async function main() {
     writeFileSync(path.join(SHOTS, 'report.json'), JSON.stringify(report, null, 2));
     const bad = report.filter((r) => r.fail.length);
     if (bad.length) {
-      console.error(`[visual] FAIL: ${bad.map((r) => r.id).join(', ')}`);
+      console.error(`[visual] FAIL: ${bad.map((r) => `${r.id} (${r.theme})`).join(', ')}`);
       process.exitCode = 1;
     } else {
       console.log(`[visual] PASS (${report.length})`);

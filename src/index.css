@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* Токены LABS (standards/tokens/tokens.json → scripts/labs-tokens.mjs): обе темы, bg-panel, text-ink-muted, h-control… */
+@import "../standards/tokens/tokens.css";
+@import "../standards/tokens/tailwind.css";
 
 @font-face {
   font-family: 'Inter';
@@ -43,44 +46,63 @@
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 
-@theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-}
 
 @layer base {
 html, body, #root { height: 100%; }
 body {
   margin: 0;
-  font-family: var(--font-sans);
-  font-size: 12px;
+  font-family: var(--lab-font-sans);
+  font-size: var(--lab-text-body);
   line-height: 1.45;
-  color: #111;
-  background: #fff;
+  color: var(--lab-color-ink);
+  background: var(--lab-color-panel);
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
   font-feature-settings: 'cv11', 'ss01', 'tnum';
 }
 select, input, textarea, button { font: inherit; color: inherit; }
+/* Стрелка списка — градиентами от currentColor: одна запись для обеих тем */
 select {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23111' stroke-width='1.2'/%3E%3C/svg%3E");
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    right 12px center,
+    right 8px center;
+  background-size: 4px 4px;
   background-repeat: no-repeat;
-  background-position: right 8px center;
   padding-right: 24px;
 }
-input[type='range'] { accent-color: #111; }
+select option { background: var(--lab-color-panel); color: var(--lab-color-ink); }
+::selection { background: var(--lab-color-selection); }
+input[type='range'] { accent-color: var(--lab-color-ink-strong); }
 *::-webkit-scrollbar { width: 8px; height: 8px; }
-*::-webkit-scrollbar-thumb { background: #d4d4d8; border-radius: 0; }
-*::-webkit-scrollbar-thumb:hover { background: #a1a1aa; }
+*::-webkit-scrollbar-thumb { background: var(--lab-color-line-strong); border-radius: 0; }
+*::-webkit-scrollbar-thumb:hover { background: var(--lab-color-control); }
 *::-webkit-scrollbar-track { background: transparent; }
 canvas { outline: none; touch-action: none; }
 }
 
-/* Доступность: видимый фокус с клавиатуры для всех интерактивных элементов без собственного стиля */
+/* Доступность: видимый фокус с клавиатуры для всех интерактивных элементов без собственного стиля.
+   Цвет — токен focus (docs/labs/DECISIONS.md D-3): ≥ 3 : 1 к фону в обеих темах, проверяет labs-tokens.mjs */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid #171717;
+  outline: 2px solid var(--lab-color-focus);
   outline-offset: 2px;
+}
+
+/* Сенсорный ввод (D-2, WCAG 2.5.5): зона касания ≥ 44 px, поля 16 px — иначе iOS масштабирует страницу */
+@media (pointer: coarse) {
+  :root {
+    --lab-size-control: var(--lab-size-touch);
+    --lab-size-field: var(--lab-size-touch);
+  }
+  :where(button, select, summary, [role='tab'], label:has(> input[type='file'])),
+  :where(input:not([type='checkbox'], [type='radio'], [type='range'])) {
+    min-height: var(--lab-size-touch);
+  }
+  :where(button) { min-width: var(--lab-size-touch); }
+  :where(input, select, textarea) { font-size: max(1em, var(--lab-text-touch-input)); }
 }
 
 /* prefers-reduced-motion: без анимаций и плавных переходов (камера — см. Engine.fit) */

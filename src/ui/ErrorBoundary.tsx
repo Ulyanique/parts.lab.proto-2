@@ -39,17 +39,17 @@ export class ErrorBoundary extends Component<Props, State> {
     const { error } = this.state;
     if (!error) return this.props.children;
     const btn =
-      'h-8 border border-neutral-900 px-3 font-mono text-[10.5px] uppercase tracking-[0.1em] hover:bg-neutral-900 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900';
+      'h-control border border-ink-strong px-3 font-mono text-[10.5px] uppercase tracking-[0.1em] hover:bg-ink-strong hover:text-panel focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
     return (
       <div
         role="alert"
-        className={`flex h-full w-full flex-col items-center justify-center gap-3 bg-white p-6 text-center text-neutral-900 ${this.props.compact ? '' : 'min-h-screen'}`}
+        className={`flex h-full w-full flex-col items-center justify-center gap-3 bg-panel p-6 text-center text-ink-strong ${this.props.compact ? '' : 'min-h-screen'}`}
       >
-        <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-neutral-400">
+        <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-faint">
           {this.props.scope ?? 'Ошибка'}
         </div>
         <div className="max-w-md text-[13px] font-medium">Что-то пошло не так при отображении.</div>
-        <pre className="max-h-32 max-w-md overflow-auto whitespace-pre-wrap break-words border border-neutral-200 p-2 text-left font-mono text-[11px] text-red-700">
+        <pre className="max-h-32 max-w-md overflow-auto whitespace-pre-wrap break-words border border-line p-2 text-left font-mono text-[11px] text-danger">
           {error.message}
         </pre>
         <div className="flex flex-wrap justify-center gap-2">

@@ -29,9 +29,9 @@ export function HotkeysDialog({ open, onClose }: Props) {
       onClick={(e) => {
         if (e.target === ref.current) onClose(); // клик по подложке
       }}
-      className="m-auto w-[min(92vw,380px)] border border-neutral-900 bg-white p-0 text-neutral-900 backdrop:bg-neutral-900/30"
+      className="m-auto w-[min(92vw,380px)] border border-ink-strong bg-panel p-0 text-ink-strong backdrop:bg-scrim"
     >
-      <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-2.5">
+      <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
         <h2 id="hotkeys-title" className="font-mono text-[10.5px] uppercase tracking-[0.16em]">
           {t.hotkeys.title}
         </h2>
@@ -39,7 +39,7 @@ export function HotkeysDialog({ open, onClose }: Props) {
           type="button"
           onClick={onClose}
           aria-label={t.hotkeys.close}
-          className="h-6 w-6 font-mono text-[14px] leading-none text-neutral-500 hover:text-neutral-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-neutral-900"
+          className="h-control w-control font-mono text-[14px] leading-none text-ink-muted hover:text-ink-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
         >
           ×
         </button>
@@ -51,17 +51,17 @@ export function HotkeysDialog({ open, onClose }: Props) {
               {h.keys.map((k) => (
                 <kbd
                   key={k}
-                  className="inline-flex h-5 min-w-5 items-center justify-center border border-neutral-300 px-1 font-mono text-[10.5px]"
+                  className="inline-flex h-5 min-w-5 items-center justify-center border border-line-strong px-1 font-mono text-[10.5px]"
                 >
                   {k}
                 </kbd>
               ))}
             </dt>
-            <dd className="text-neutral-700">{h.label}</dd>
+            <dd className="text-ink">{h.label}</dd>
           </div>
         ))}
       </dl>
-      <div className="space-y-1.5 border-t border-neutral-200 px-4 py-3 text-[10.5px] leading-snug text-neutral-500">
+      <div className="space-y-1.5 border-t border-line px-4 py-3 text-[10.5px] leading-snug text-ink-muted">
         <p>{t.hotkeys.mouse}</p>
         <p>{t.hotkeys.note}</p>
       </div>

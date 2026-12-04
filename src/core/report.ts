@@ -1,5 +1,6 @@
 import type { BomItem, BuiltPart } from './types';
 import materialsJson from '../catalog/materials.json';
+import { densityKgM3 } from '../utils/densities';
 import { version as APP_VERSION } from '../../package.json';
 
 /**
@@ -11,14 +12,18 @@ import { version as APP_VERSION } from '../../package.json';
 const MATERIALS = materialsJson as Record<string, { name: string; density: number }>;
 
 export const REPORT_FORMAT = 'geometria.part-report';
-export const REPORT_VERSION = 1;
+/**
+ * 2 — плотность материала в кг/м³ (`density_kg_m3`, LABS-019) вместо `density_kg_dm3` версии 1.
+ * Читатели версии 1 должны умножать `density_kg_dm3` на 1000.
+ */
+export const REPORT_VERSION = 2;
 
 export interface ReportBomItem {
   name: string;
   designation?: string;
   standard?: string;
   qty: number;
-  material?: { id: string; name: string; density_kg_dm3?: number };
+  material?: { id: string; name: string; density_kg_m3?: number };
   mass_g: number;
   children?: ReportBomItem[];
 }
@@ -51,14 +56,16 @@ const round = (v: number, digits: number) => {
 };
 
 function bomItem(b: BomItem): ReportBomItem {
-  const m = b.material ? MATERIALS[b.material] : undefined;
+  // id — ключ каталога (materialId); старые BomItem без него несут только имя
+  const id = b.materialId ?? b.material;
+  const m = id ? MATERIALS[id] : undefined;
   return {
     name: b.name,
     ...(b.designation ? { designation: b.designation } : {}),
     ...(b.standard ? { standard: b.standard } : {}),
     qty: b.qty,
-    ...(b.material
-      ? { material: { id: b.material, name: m?.name ?? b.material, ...(m ? { density_kg_dm3: m.density } : {}) } }
+    ...(id
+      ? { material: { id, name: m?.name ?? b.material ?? id, ...(m ? { density_kg_m3: densityKgM3(m.density) } : {}) } }
       : {}),
     mass_g: round(b.mass, 4),
     ...(b.children?.length ? { children: b.children.map(bomItem) } : {}),

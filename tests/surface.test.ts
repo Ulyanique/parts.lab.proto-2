@@ -32,7 +32,7 @@ const parts: PartDef[] = fs
 const map = new Map(parts.map((p) => [p.id, p]));
 const reg: Registry = {
   part: (id) => map.get(id),
-  density: (m) => MATERIALS[m]?.density ?? 7.85,
+  density: (m) => MATERIALS[m]?.density ?? 7850,
   materialName: (m) => MATERIALS[m]?.name ?? m,
 };
 

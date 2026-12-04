@@ -5,7 +5,7 @@
 import type { PartDef, NodeDef } from './types';
 import { isStandardPitch } from '../utils/threads';
 import { acrossCorners, flatsAcross } from '../utils/iso272';
-import { densityOf } from '../utils/densities';
+import { densityOf, LEGACY_DENSITY_LIMIT } from '../utils/densities';
 import { surfaceSpecErrors } from './surface';
 
 export interface Finding {
@@ -32,7 +32,7 @@ export interface AuditOptions {
   materials?: Record<string, MaterialDef>;
   /**
    * максимальное расхождение плотности из материалов каталога с нормативной
-   * плотностью справочника, кг/дм³
+   * плотностью справочника, кг/м³
    */
   densityTolerance?: number;
 }
@@ -145,12 +145,16 @@ function compareNumbers(part: string, row: string, cols: Record<string, number>)
 }
 
 /** Плотности каталога материалов обязаны совпадать со справочными. Вызывается один раз на каталог. */
-export function auditMaterials(mats: Record<string, MaterialDef>, tol = 0.25): Finding[] {
+export function auditMaterials(mats: Record<string, MaterialDef>, tol = 250): Finding[] {
   const out: Finding[] = [];
   for (const [key, m] of Object.entries(mats)) {
     const part = `materials/${key}`;
     if (typeof m.density !== 'number' || !(m.density > 0)) {
       out.push(err(part, 'density', `материал «${key}»: плотность должна быть > 0`));
+      continue;
+    }
+    if (m.density < LEGACY_DENSITY_LIMIT) {
+      out.push(err(part, 'density-unit', `материал «${key}»: плотность ${m.density} похожа на кг/дм³ — каталог хранит кг/м³ (LABS-019), умножьте на 1000`));
       continue;
     }
     const ref = densityOf(key);
@@ -159,7 +163,7 @@ export function auditMaterials(mats: Record<string, MaterialDef>, tol = 0.25): F
       continue;
     }
     if (Math.abs(ref - m.density) > tol) {
-      out.push(err(part, 'density', `материал «${key}»: плотность ${m.density} кг/дм³ расходится со справочной ${ref}`));
+      out.push(err(part, 'density', `материал «${key}»: плотность ${m.density} кг/м³ расходится со справочной ${ref}`));
     }
   }
   return out;

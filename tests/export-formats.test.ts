@@ -6,7 +6,7 @@ import zlib from 'node:zlib';
 import { buildPart } from '../src/core/build';
 import { csvCell, exportBomCSV, exportSTL, exportSTLAscii, stlHeader } from '../src/core/export';
 import { build3mfModel, export3MF, weld, xmlEscape } from '../src/core/export3mf';
-import { buildReport, REPORT_FORMAT } from '../src/core/report';
+import { buildReport, REPORT_FORMAT, type ReportBomItem } from '../src/core/report';
 import { crc32, zip } from '../src/core/zip';
 import type { PartDef, Registry } from '../src/core/types';
 import { initBooleanKernel } from '../src/core/boolean';
@@ -23,7 +23,7 @@ const map = new Map(parts.map((p) => [p.id, p]));
 const mats = JSON.parse(fs.readFileSync('src/catalog/materials.json', 'utf8'));
 const reg: Registry = {
   part: (id) => map.get(id),
-  density: (m) => mats[m]?.density ?? 7.85,
+  density: (m) => mats[m]?.density ?? 7850,
   materialName: (m) => mats[m]?.name ?? m,
 };
 const bolt = buildPart(map.get('iso4014')!, { l: 40 }, reg);
@@ -170,7 +170,20 @@ test('csv: BOM export applies injection protection to item names', async () => {
 test('report: describes the configuration, not the definition', () => {
   const r = buildReport(bolt, new Date('2026-12-03T00:00:00Z'));
   assert.equal(r.format, REPORT_FORMAT);
-  assert.equal(r.version, 1);
+  assert.equal(r.version, 2);
+  // версия 2: плотность в кг/м³ (LABS-019)
+  const items: ReportBomItem[] = [];
+  const walk = (b: ReportBomItem) => {
+    items.push(b);
+    b.children?.forEach(walk);
+  };
+  walk(r.bom);
+  const withMat = items.filter((b) => b.material);
+  assert.ok(withMat.length > 0, 'в спецификации болта есть материал');
+  for (const b of withMat) {
+    assert.ok(b.material!.density_kg_m3! > 1000, `${b.name}: плотность в кг/м³`);
+    assert.ok(!('density_kg_dm3' in b.material!), 'поле версии 1 не выводится');
+  }
   assert.equal(r.generatedAt, '2026-12-03T00:00:00.000Z');
   assert.match(r.generator.version, /^\d+\.\d+\.\d+$/);
   assert.equal(r.part.id, 'iso4014');

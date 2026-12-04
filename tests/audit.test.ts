@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { auditAppearance, auditCatalog, auditMaterials, auditPart, type Finding } from '../src/core/audit';
 import { acrossCorners, flatsAcross } from '../src/utils/iso272';
-import { densityOf, REFERENCE_DENSITY } from '../src/utils/densities';
+import { densityKgM3, densityOf, massG, REFERENCE_DENSITY } from '../src/utils/densities';
 import { MATERIALS } from '../src/catalog';
 import { CATEGORIES } from '../src/catalog';
 import type { PartDef } from '../src/core/types';
@@ -140,7 +140,7 @@ test('iso272: reference values', () => {
 });
 
 test('audit: material slots must reference declared materials', () => {
-  const mats = { plain_steel: { density: 7.85 } };
+  const mats = { plain_steel: { density: 7850 } };
   const def = base();
   def.materials = { body: { label: 'Материал', options: ['plain_steel', 'no_such'], default: 'plain_steel' } };
   def.components = [{ name: 'Тело', material: '$body', node: { op: 'thread', d: 8, P: 1.25, z0: 0, z1: 10 } }];
@@ -156,18 +156,22 @@ test('audit: catalog material densities match the reference table', () => {
     findings.filter((f) => f.level === 'error'),
     [],
   );
-  const bad = auditMaterials({ plain_steel: { density: 9.5 } });
+  const bad = auditMaterials({ plain_steel: { density: 9500 } });
   assert.ok(
     bad.some((f) => f.code === 'density'),
     'завышенная плотность стали должна ловиться',
   );
-  assert.ok(densityOf('plain_steel') === 7.85);
+  assert.ok(densityOf('plain_steel') === 7850);
+  assert.ok(
+    auditMaterials({ plain_steel: { density: 7.85 } }).some((f) => f.code === 'density-unit'),
+    'старая запись в кг/дм³ в каталоге должна ловиться (LABS-019: каталог в кг/м³)',
+  );
   assert.ok(Object.keys(REFERENCE_DENSITY).length >= Object.keys(MATERIALS).length);
 });
 
 test('audit: appearance/1 — каталог материалов чист, типовые ошибки ловятся', () => {
   assert.deepEqual(auditAppearance(MATERIALS as never), []);
-  const ok = { name: 'Сталь', color: '#8c9095', metalness: 1, roughness: 0.4, density: 7.85 };
+  const ok = { name: 'Сталь', color: '#8c9095', metalness: 1, roughness: 0.4, density: 7850 };
   assert.deepEqual(auditAppearance({ ok }), [], 'минимальный материал валиден');
   const cases: [string, Record<string, unknown>, string][] = [
     ['опечатка в ключе', { ...ok, rougness: 0.3 }, 'appearance-key'],
@@ -246,4 +250,17 @@ test('audit: internal thread outside subtract.b is an error (old merge format)',
     },
   ];
   assert.ok(!codes(auditPart(ok, { today: '2030-01-01' })).includes('thread-internal'));
+});
+
+test('density: kg/m³ (LABS-019) — legacy kg/dm³ is read, mass in grams is exact', () => {
+  // 7850 кг/м³ ↔ 7,85 кг/дм³ — критерий успеха LABS-019
+  assert.equal(densityKgM3(7.85), 7850);
+  assert.equal(densityKgM3(7850), 7850);
+  assert.equal(densityKgM3(22.59), 22590, 'осмий — самый плотный элемент, ещё кг/дм³');
+  assert.equal(densityKgM3(1140), 1140);
+  // 1 см³ = 1000 мм³ стали весит 7,85 г
+  assert.ok(Math.abs(massG(1000, 7850) - 7.85) < 1e-12);
+  for (const [k, v] of Object.entries(REFERENCE_DENSITY)) {
+    assert.ok(v >= 500 && v <= 25000, `${k}: ${v} — не похоже на кг/м³`);
+  }
 });

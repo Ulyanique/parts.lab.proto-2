@@ -21,14 +21,17 @@ test('hotkeys: registry keys map to their actions (case-insensitive)', () => {
       assert.equal(hotkeyAction(ev(k.toLowerCase())), h.action, k.toLowerCase());
     }
   }
-  assert.equal(hotkeyAction(ev('x')), null);
+  assert.equal(hotkeyAction(ev('q')), null);
+  assert.equal(hotkeyAction(ev('r')), null, 'R в LABS — mat.lab «случайный материал», у нас не занята');
 });
 
 test('hotkeys: physical key codes work on non-Latin layouts (ЙЦУКЕН)', () => {
-  assert.equal(hotkeyAction(ev('к', { code: 'KeyR' })), 'fit');
+  assert.equal(hotkeyAction(ev('а', { code: 'KeyF' })), 'fit');
+  assert.equal(hotkeyAction(ev('Home', { code: 'Home' })), 'fit');
+  assert.equal(hotkeyAction(ev('е', { code: 'KeyT' })), 'rotate');
   assert.equal(hotkeyAction(ev('ц', { code: 'KeyW' })), 'wire');
   assert.equal(hotkeyAction(ev('и', { code: 'KeyB' })), 'bbox');
-  assert.equal(hotkeyAction(ev('ы', { code: 'KeyS' })), 'section');
+  assert.equal(hotkeyAction(ev('ч', { code: 'KeyX' })), 'section');
   assert.equal(hotkeyAction(ev('ф', { code: 'KeyA' })), 'ao');
   assert.equal(hotkeyAction(ev(',', { code: 'Digit7' })), null);
 });
@@ -36,7 +39,8 @@ test('hotkeys: physical key codes work on non-Latin layouts (ЙЦУКЕН)', () 
 test('hotkeys: ignored in form fields, contenteditable, with modifiers and on auto-repeat', () => {
   for (const tag of ['INPUT', 'TEXTAREA', 'SELECT']) assert.equal(hotkeyAction(ev('w', { tag })), null, tag);
   assert.equal(hotkeyAction(ev('w', { editable: true })), null);
-  assert.equal(hotkeyAction(ev('s', { ctrlKey: true })), null, 'Ctrl+S — сохранение страницы, не разрез');
+  assert.equal(hotkeyAction(ev('x', { ctrlKey: true })), null, 'Ctrl+X — вырезать, не разрез');
+  assert.equal(hotkeyAction(ev('s', { ctrlKey: true })), null, 'Ctrl+S — сохранение страницы');
   assert.equal(hotkeyAction(ev('r', { metaKey: true })), null, '⌘R — перезагрузка');
   assert.equal(hotkeyAction(ev('b', { altKey: true })), null);
   assert.equal(hotkeyAction(ev('w', { repeat: true })), null);
