@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { loadCatalog, makeRegistry } from '@/catalog';
-import { buildPart, resolveParams } from '@/core/build';
+import { loadCatalog } from '@/catalog';
+import { resolveParams } from '@/core/build';
 import { buildPartAsync } from '@/core/workerClient';
 import type { Val } from '@/core/expr';
 import type { BuiltPart, ParamState, PartDef } from '@/core/types';
@@ -174,7 +174,7 @@ export default function App() {
     buildCache.current.clear();
   }, []);
 
-  const onApplyJson = useCallback((text: string): string | null => {
+  const onApplyJson = useCallback(async (text: string): Promise<string | null> => {
     clearBuildCache();
     try {
       // 1) Лимиты входа — защита от зависаний (размер, глубина, счётчики).
@@ -191,10 +191,12 @@ export default function App() {
       }
       const next = [...catalog];
       for (const p of list) {
-        buildPart(p, {}, makeRegistry([...next.filter((x) => x.id !== p.id), p])); // проверка сборки
         const i = next.findIndex((x) => x.id === p.id);
         if (i >= 0) next[i] = p; else next.push(p);
       }
+      // пробная сборка — в воркере (там булево ядро); воркер сразу получает новый каталог,
+      // поэтому после setCatalog(next) повторной инициализации не будет
+      for (const p of list) await buildPartAsync(p, {}, next, {});
       setCatalog(next);
       setSel(list[0].id);
       return null;

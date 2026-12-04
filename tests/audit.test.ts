@@ -39,7 +39,10 @@ test('catalog: every part records the standard it was verified against', () => {
     assert.ok(def.checked, `${def.id}: нет блока checked`);
     assert.match(def.checked!.date, /^\d{4}-\d{2}-\d{2}$/, `${def.id}: дата сверки в формате YYYY-MM-DD`);
     assert.ok(def.checked!.source.trim().length > 0, `${def.id}: не указано издание стандарта`);
-    assert.ok(!def.checked!.date.startsWith('20') || def.checked!.date <= new Date().toISOString().slice(0, 10), `${def.id}: дата сверки в будущем`);
+    assert.ok(
+      !def.checked!.date.startsWith('20') || def.checked!.date <= new Date().toISOString().slice(0, 10),
+      `${def.id}: дата сверки в будущем`,
+    );
   }
 });
 
@@ -72,7 +75,10 @@ test('audit: primary standard must be the first entry and flagged', () => {
   def.standards = [{ code: 'DIN 931', rel: '≈' }];
   assert.ok(codes(auditPart(def)).includes('standard-primary'));
   const def2 = base();
-  def2.standards = [{ code: 'ISO 4014', rel: 'осн.' }, { code: 'DIN 931', rel: 'осн.' }];
+  def2.standards = [
+    { code: 'ISO 4014', rel: 'осн.' },
+    { code: 'DIN 931', rel: 'осн.' },
+  ];
   assert.ok(codes(auditPart(def2)).includes('standard-primary'));
 });
 
@@ -146,9 +152,15 @@ test('audit: material slots must reference declared materials', () => {
 
 test('audit: catalog material densities match the reference table', () => {
   const findings = auditMaterials(MATERIALS as never);
-  assert.deepEqual(findings.filter((f) => f.level === 'error'), []);
+  assert.deepEqual(
+    findings.filter((f) => f.level === 'error'),
+    [],
+  );
   const bad = auditMaterials({ plain_steel: { density: 9.5 } });
-  assert.ok(bad.some((f) => f.code === 'density'), 'завышенная плотность стали должна ловиться');
+  assert.ok(
+    bad.some((f) => f.code === 'density'),
+    'завышенная плотность стали должна ловиться',
+  );
   assert.ok(densityOf('plain_steel') === 7.85);
   assert.ok(Object.keys(REFERENCE_DENSITY).length >= Object.keys(MATERIALS).length);
 });
@@ -158,4 +170,39 @@ test('audit: catalog reports unknown references', () => {
   def.components = [{ name: 'X', ref: 'nope' }];
   const found = auditCatalog([def], { categories: ['fasteners'] });
   assert.ok(codes(found).includes('ref-missing'));
+});
+
+test('audit: internal thread outside subtract.b is an error (old merge format)', () => {
+  const old = base();
+  old.components = [
+    {
+      name: 'Гайка',
+      node: {
+        op: 'merge',
+        children: [
+          { op: 'prism', n: 6, s: 's', z0: 0, z1: 6, hole: 4.4 },
+          { op: 'thread', internal: true, d: 'd', P: 'P', z0: 0, z1: 6 },
+        ],
+      },
+    },
+  ];
+  assert.ok(codes(auditPart(old, { today: '2030-01-01' })).includes('thread-internal'));
+  const ok = base();
+  ok.components = [
+    {
+      name: 'Гайка',
+      node: {
+        op: 'subtract',
+        a: { op: 'prism', n: 6, s: 's', z0: 0, z1: 6 },
+        b: [
+          {
+            op: 'union',
+            a: { op: 'thread', internal: true, d: 'd', P: 'P', z0: 0, z1: 6 },
+            b: [{ op: 'cylinder', r: 1, z0: 0, z1: 1 }],
+          },
+        ],
+      },
+    },
+  ];
+  assert.ok(!codes(auditPart(ok, { today: '2030-01-01' })).includes('thread-internal'));
 });

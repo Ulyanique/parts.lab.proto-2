@@ -57,6 +57,25 @@ function collectOps(node: unknown, op: string, acc: Record<string, unknown>[] = 
   return acc;
 }
 
+/**
+ * Внутренние резьбы (`thread` с `internal: true`), стоящие НЕ в вычитаемой части `subtract.b`.
+ * Внутренняя резьба — тело-метчик: вне вычитания она даёт сплошной цилиндр вместо отверстия
+ * (так выглядел старый формат `merge(призма с отверстием, резьба)` до 2026-12-04).
+ */
+export function misplacedInternalThreads(node: unknown, inCut = false, acc: Record<string, unknown>[] = []): Record<string, unknown>[] {
+  if (!node || typeof node !== 'object') return acc;
+  if (Array.isArray(node)) {
+    for (const n of node) misplacedInternalThreads(n, inCut, acc);
+    return acc;
+  }
+  const o = node as Record<string, unknown>;
+  if (o.op === 'thread' && o.internal === true && !inCut) acc.push(o);
+  for (const [k, v] of Object.entries(o)) {
+    if (v && typeof v === 'object') misplacedInternalThreads(v, inCut || (o.op === 'subtract' && k === 'b'), acc);
+  }
+  return acc;
+}
+
 /** Имена, доступные в области вычислений строки таблицы. */
 function scopeNames(def: PartDef): Set<string> {
   const names = new Set<string>([
@@ -292,6 +311,13 @@ export function auditPart(def: PartDef, opts: AuditOptions = {}): Finding[] {
   const borrowsThread = def.components.some((c) => Boolean(c.ref));
   if (threadedRows.length && !hasThread && !borrowsThread) {
     out.push(err(part, 'thread-missing', 'в таблице есть d и P, но в геометрии нет узла thread'));
+  }
+  for (const c of def.components) {
+    if (misplacedInternalThreads(c.node).length) {
+      out.push(
+        err(part, 'thread-internal', `«${c.name}»: внутренняя резьба — тело-метчик и должна стоять в subtract.b: subtract(корпус без отверстия, thread{internal})`),
+      );
+    }
   }
   for (const t of threadNodes) {
     if (t.d === undefined) out.push(err(part, 'thread-d', 'узел thread без параметра d'));

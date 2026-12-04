@@ -6,7 +6,7 @@
 
 - **Декларативный JSON-каталог** (`src/catalog/parts/*.json`) — 20 стандартных деталей и сборок (болты, гайки, шайбы, винты, подшипники, шпонки, кольца).
 - **Безопасный вычислитель выражений** (`src/core/expr.ts`) — расчёт параметров и формул без `eval()`.
-- **Web Worker** (`src/core/worker.ts`, `src/core/workerClient.ts`) — неблокирующая генерация 3D-геометрии и CSG-операций с передачей буферов через `Transferable`.
+- **Web Worker** (`src/core/worker.ts`, `src/core/workerClient.ts`) — неблокирующая генерация 3D-геометрии и булевых операций (ядро manifold-3d, WASM, загружается в воркере) с передачей буферов через `Transferable`.
 - **3D-вьюпорт** (`src/render/engine.ts`) — PBR-материалы, GTAO, каркас, сечение, авто-вращение и габаритный бокс (`Bounding Box`).
 - **Аудит стандартов** (`src/core/audit.ts`, `scripts/audit.ts`) — проверка кодов стандартов, обязательной сверки `checked`, однородности таблиц и стандартности шагов резьбы (ISO 261/724).
 - **Экспорт** (`src/core/export*.ts`, `step.ts`, `report.ts`) — бинарный и ASCII `STL`, `3MF` (слайсеры; OPC/ZIP-контейнер `src/core/zip.ts`, цвета материалов), `STEP` AP203 (тесселированное B-rep), `OBJ + MTL`, `GLB`, `PNG`, исходное описание `JSON`, отчёт `JSON` (параметры, размеры, масса, BOM) и спецификация (BOM) в `CSV` с защитой от формульной инъекции.
@@ -14,7 +14,7 @@
 ## Стек
 
 - React 19, TypeScript, Vite (`vite-plugin-singlefile`), Tailwind CSS v4
-- Three.js, `three-bvh-csg`, `three-mesh-bvh`
+- Three.js, `manifold-3d` (булево ядро, WASM; все тела каталога замкнуты)
 
 ## Архитектура
 

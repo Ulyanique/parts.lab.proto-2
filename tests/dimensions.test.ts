@@ -6,6 +6,10 @@ import * as THREE from 'three';
 import { buildPart } from '../src/core/build';
 import { acrossCorners } from '../src/utils/iso272';
 import type { PartDef, Registry } from '../src/core/types';
+import { initBooleanKernel } from '../src/core/boolean';
+
+// булево ядро manifold-3d (WASM) — до первой сборки детали
+await initBooleanKernel();
 
 const dir = path.resolve('src/catalog/parts');
 const parts: PartDef[] = fs

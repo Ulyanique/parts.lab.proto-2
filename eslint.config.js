@@ -6,7 +6,7 @@ import globals from 'globals';
 
 export default tseslint.config(
   {
-    ignores: ['dist/**', 'node_modules/**', '.github/**'],
+    ignores: ['dist/**', 'node_modules/**', '.github/**', '.scratch/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

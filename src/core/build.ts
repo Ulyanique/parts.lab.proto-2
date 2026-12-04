@@ -220,7 +220,7 @@ function buildNode(n: NodeDef, sc: Scope, N: number): THREE.BufferGeometry {
       };
       return thread({
         P, rMaj, rMin, z0: E('z0'), z1: E('z1'), N: o.N ? E('N') : N, internal,
-        c0: end(o.c0), c1: end(o.c1), caps: bool(o.caps, sc, true), phase: E('phase', 0), fine: o.fine ? E('fine') : 6,
+        c0: end(o.c0), c1: end(o.c1), phase: E('phase', 0),
       });
     }
     case 'sweepHelix': {

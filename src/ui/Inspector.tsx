@@ -37,7 +37,7 @@ interface Props {
   mats: Record<string, string>;
   onParam: (id: string, v: Val) => void;
   onMat: (slot: string, v: string) => void;
-  onApplyJson: (text: string) => string | null;
+  onApplyJson: (text: string) => Promise<string | null>;
   onReset: () => void;
   onExport: (kind: ExportKind) => void;
   exporting: string | null;
@@ -351,7 +351,7 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
             />
             {jsonErr && <div className="mt-2 break-words font-mono text-[10.5px] text-red-700">{jsonErr}</div>}
             <div className="mt-2 flex gap-1.5">
-              <button className="h-7 flex-1 border border-neutral-900 bg-neutral-900 font-mono text-[10px] uppercase tracking-[0.12em] text-white hover:bg-neutral-700" onClick={() => setJsonErr(onApplyJson(draft))}>Применить</button>
+              <button className="h-7 flex-1 border border-neutral-900 bg-neutral-900 font-mono text-[10px] uppercase tracking-[0.12em] text-white hover:bg-neutral-700" onClick={() => void onApplyJson(draft).then(setJsonErr)}>Применить</button>
               <button className="h-7 flex-1 border border-neutral-300 font-mono text-[10px] uppercase tracking-[0.12em] hover:border-neutral-900" onClick={() => { onReset(); setJsonErr(null); }}>Сбросить</button>
               <label className="flex h-7 flex-1 cursor-pointer items-center justify-center border border-neutral-300 font-mono text-[10px] uppercase tracking-[0.12em] hover:border-neutral-900">
                 Загрузить
@@ -362,7 +362,7 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
                     if (!f) return;
                     const t = await f.text();
                     setDraft(t);
-                    setJsonErr(onApplyJson(t));
+                    setJsonErr(await onApplyJson(t));
                     e.target.value = '';
                   }}
                 />

@@ -1,6 +1,4 @@
 import * as THREE from 'three';
-import { makeRegistry } from '@/catalog';
-import { buildPart } from './build';
 import type { Val } from './expr';
 import type { BuiltMesh, BuiltPart, PartDef } from './types';
 import type { WorkerErr, WorkerInit, WorkerReq, WorkerRes } from './worker';
@@ -15,7 +13,7 @@ const pending = new Map<number, {
 }>();
 
 function createWorker(): Worker {
-  const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+  const w = new Worker(new URL('./worker-entry.ts', import.meta.url), { type: 'module' });
   w.onmessage = (e: MessageEvent<WorkerRes | WorkerErr>) => {
     const data = e.data;
     const entry = pending.get(data.reqId);
@@ -87,11 +85,9 @@ export async function buildPartAsync(
   matSel: Record<string, string>,
 ): Promise<{ part: BuiltPart; ms: number }> {
   const w = getWorker(catalog);
-  if (!w) {
-    const t0 = performance.now();
-    const part = buildPart(def, input, makeRegistry(catalog), matSel);
-    return { part, ms: Math.round(performance.now() - t0) };
-  }
+  // Сборка идёт только в воркере: там живёт булево ядро (WASM) и кэш геометрии. Web Workers есть
+  // во всех поддерживаемых браузерах; без них — понятная ошибка вместо второй копии ядра в главном потоке.
+  if (!w) throw new Error('Браузер не поддерживает Web Workers — сборка детали невозможна');
   const reqId = nextReqId++;
   // Каталог уже в воркере — в запросе передаём только определение и параметры.
   const req: WorkerReq = { reqId, def, input, matSel };

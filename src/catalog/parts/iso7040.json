@@ -244,9 +244,10 @@
       "name": "Корпус",
       "material": "$body",
       "node": {
-        "op": "merge",
-        "children": [
-          {
+        "op": "subtract",
+        "a": {
+          "op": "union",
+          "a": {
             "op": "prism",
             "n": 6,
             "s": "s",
@@ -259,9 +260,47 @@
             "bot": {
               "r0": "dw/2",
               "ang": 30
-            },
-            "hole": "rcs"
+            }
           },
+          "b": [
+            {
+              "op": "revolve",
+              "profile": [
+                [
+                  0,
+                  "hx"
+                ],
+                [
+                  "rb",
+                  "hx"
+                ],
+                [
+                  "rb",
+                  "h-(rb-rt)"
+                ],
+                {
+                  "arc": [
+                    "rt",
+                    "h-(rb-rt)",
+                    "rb-rt",
+                    0,
+                    90
+                  ],
+                  "n": 6
+                },
+                [
+                  "rcn",
+                  "h"
+                ],
+                [
+                  0,
+                  "h"
+                ]
+              ]
+            }
+          ]
+        },
+        "b": [
           {
             "op": "thread",
             "internal": true,
@@ -280,41 +319,30 @@
           },
           {
             "op": "revolve",
-            "closed": true,
             "profile": [
+              [
+                0,
+                "hx"
+              ],
               [
                 "d/2",
                 "hx"
               ],
               [
-                "rb",
-                "hx"
+                "d/2",
+                "zn0"
               ],
               [
-                "rb",
-                "h-(rb-rt)"
+                "rcn",
+                "zn0"
               ],
-              {
-                "arc": [
-                  "rt",
-                  "h-(rb-rt)",
-                  "rb-rt",
-                  0,
-                  90
-                ],
-                "n": 6
-              },
               [
                 "rcn",
                 "h"
               ],
               [
-                "rcn",
-                "zn0"
-              ],
-              [
-                "d/2",
-                "zn0"
+                0,
+                "h"
               ]
             ]
           }

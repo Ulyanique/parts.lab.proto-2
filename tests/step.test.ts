@@ -5,6 +5,10 @@ import path from 'node:path';
 import { buildPart } from '../src/core/build';
 import { exportSTEP } from '../src/core/step';
 import type { PartDef, Registry } from '../src/core/types';
+import { initBooleanKernel } from '../src/core/boolean';
+
+// булево ядро manifold-3d (WASM) — до первой сборки детали
+await initBooleanKernel();
 
 const dir = path.resolve('src/catalog/parts');
 const parts: PartDef[] = fs

@@ -4,8 +4,8 @@
  * Все примитивы возвращают замкнутые (или замыкаемые в сумме) оболочки с корректными нормалями.
  */
 import * as THREE from 'three';
-import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { Brush, Evaluator, ADDITION, SUBTRACTION, INTERSECTION } from 'three-bvh-csg';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { booleanOp } from './boolean';
 
 export const TAU = Math.PI * 2;
 const DEG = Math.PI / 180;
@@ -247,12 +247,15 @@ export function prism(o: PrismOpts): THREE.BufferGeometry {
         I.push(gb.v(rh * c, rh * s, zEnd, 0, 0, sgn));
       }
       for (let k = 0; k < M; k++) {
+        // без отверстия внутренний контур стягивается в точку — веер вместо вырожденного четырёхугольника
         if (sgn === 1) {
           if (ch) gb.quad(A[k], A[k + 1], B[k + 1], B[k]);
-          gb.quad(O[k], O[k + 1], I[k + 1], I[k]);
+          if (rh > 0) gb.quad(O[k], O[k + 1], I[k + 1], I[k]);
+          else gb.tri(O[k], O[k + 1], I[k]);
         } else {
           if (ch) gb.quad(A[k], B[k], B[k + 1], A[k + 1]);
-          gb.quad(O[k], I[k], I[k + 1], O[k + 1]);
+          if (rh > 0) gb.quad(O[k], I[k], I[k + 1], O[k + 1]);
+          else gb.tri(O[k], I[k], O[k + 1]);
         }
       }
     };
@@ -277,169 +280,163 @@ export function prism(o: PrismOpts): THREE.BufferGeometry {
 export interface ThreadEnd { r: number; slope: number } // радиус на торце и dr/dz фаски
 export interface ThreadOpts {
   P: number; rMaj: number; rMin: number; z0: number; z1: number; N: number;
-  internal?: boolean; c0?: ThreadEnd; c1?: ThreadEnd; caps?: boolean; phase?: number; fine?: number;
+  internal?: boolean; c0?: ThreadEnd; c1?: ThreadEnd; phase?: number;
 }
 
-interface TV { x: number; y: number; z: number; nx: number; ny: number; nz: number }
+/** Точка профиля резьбы в пределах шага: смещение t вдоль оси (0…P) и радиус r. */
+interface ProfPt { t: number; r: number }
 
 /**
- * Настоящая винтовая резьба: профиль 60° (ISO) разворачивается по винтовой линии, затем
- * геометрически обрезается плоскостями торцов и конической фаской.
- * Для внутренней резьбы нормали обращены к оси, фаска — зенковка.
- * Правая резьба. Ось Z, rMaj — большой радиус, rMin — малый (для наружной: впадина, для внутренней: вершина).
+ * Профиль резьбы ISO 68-1 на один шаг: вершина (rMaj), боковая сторона 60°, впадина (rMin),
+ * боковая сторона. Для внутренней резьбы — ширины площадок по ISO 68-1 для гайки
+ * (впадина гайки P/8 на rMaj, вершина P/4 на rMin).
  */
-export function thread(o: ThreadOpts): THREE.BufferGeometry {
-  const { P, rMaj, rMin, z0, z1, N } = o;
-  const internal = !!o.internal;
-  const c = P / TAU;
-  const dr = rMaj - rMin;
-  const dz = dr * Math.tan(30 * DEG);
+function threadProfile(P: number, rMaj: number, rMin: number, internal: boolean): ProfPt[] {
+  const dz = (rMaj - rMin) * Math.tan(30 * DEG);
   let wH: number, wL: number;
   if (!internal) { wH = P / 8; wL = P - wH - 2 * dz; } else { wL = P / 4; wH = P - wL - 2 * dz; }
   if (wL < 0.02 * P) { wL = 0.02 * P; wH = P - wL - 2 * dz; }
-  const ph = ((o.phase ?? 0) / 360) * P;
-  type Seg = { t0: number; r0: number; t1: number; r1: number };
-  const segs: Seg[] = [
-    { t0: 0, r0: rMaj, t1: wH, r1: rMaj },
-    { t0: wH, r0: rMaj, t1: wH + dz, r1: rMin },
-    { t0: wH + dz, r0: rMin, t1: wH + dz + wL, r1: rMin },
-    { t0: wH + dz + wL, r0: rMin, t1: P, r1: rMaj },
+  return [
+    { t: 0, r: rMaj },
+    { t: wH, r: rMaj },
+    { t: wH + dz, r: rMin },
+    { t: wH + dz + wL, r: rMin },
+    { t: P, r: rMaj },
   ];
+}
+
+/**
+ * Замкнутый «резьбовой стержень»: винтовая поверхность r = f(z − cθ) на отрезке [zA, zB]
+ * (с запасом в шаг), закрытая на концах винтовыми геликоидами и плоскими сечениями
+ * по профилю. Тело замкнуто и ориентировано по построению — его обрезают булевыми
+ * операциями (торцы, фаски, зенковки), а не проекцией вершин.
+ *
+ * Вершина (j, i): θ_j = 2πj/N, s_i = s0 + ⌊i/K⌋·P + t_(i mod K), z = s_i + cθ_j, c = P/2π.
+ * Склейка по шву θ = 2π: (N, i) ≡ (0, i + K).
+ */
+function helicalRod(prof: ProfPt[], P: number, s0: number, turns: number, N: number): THREE.BufferGeometry {
+  const K = prof.length - 1;
+  const M = K * turns;
+  const c = P / TAU;
+  const cosT: number[] = [], sinT: number[] = [];
+  for (let j = 0; j < N; j++) { cosT.push(Math.cos((TAU * j) / N)); sinT.push(Math.sin((TAU * j) / N)); }
+  const sAt = (i: number) => s0 + Math.floor(i / K) * P + prof[i % K].t;
+  const rAt = (i: number) => prof[i % K].r;
+  const X = (j: number, i: number): [number, number, number] => {
+    const r = rAt(i);
+    return [r * cosT[j], r * sinT[j], sAt(i) + (c * TAU * j) / N];
+  };
   const gb = new GB();
-  const fine = o.fine ?? 6;
-  const bnd0: [number, number][] = [], bnd1: [number, number][] = [];
-  const eps = 1e-7;
-
-  // зона фасок: длина по оси, где радиус ограничивается конусом
-  const L0 = o.c0 ? Math.abs((internal ? o.c0.r - rMin : rMaj - o.c0.r) / o.c0.slope) : 0;
-  const L1 = o.c1 ? Math.abs((internal ? o.c1.r - rMin : rMaj - o.c1.r) / o.c1.slope) : 0;
-
-  const clampV = (v: TV): TV => {
-    const r = Math.hypot(v.x, v.y);
-    const th = Math.atan2(v.y, v.x), cs = Math.cos(th), sn = Math.sin(th);
-    let lim = internal ? -Infinity : Infinity;
-    let which = 0;
-    if (o.c0) {
-      const rc = internal ? o.c0.r - (v.z - z0) * o.c0.slope : o.c0.r + (v.z - z0) * o.c0.slope;
-      if (internal ? rc > lim : rc < lim) { lim = rc; which = 0; }
-    }
-    if (o.c1) {
-      const rc = internal ? o.c1.r - (z1 - v.z) * o.c1.slope : o.c1.r + (z1 - v.z) * o.c1.slope;
-      if (internal ? rc > lim : rc < lim) { lim = rc; which = 1; }
-    }
-    const clamped = internal ? lim > r : lim < r;
-    if (!clamped) return v;
-    const lr = Math.max(lim, 0);
-    const cone = which === 0 ? o.c0! : o.c1!;
-    const sgn = which === 0 ? -1 : 1;
-    const out = internal ? -1 : 1;
-    return { x: lr * cs, y: lr * sn, z: v.z, nx: out * cs, ny: out * sn, nz: sgn * cone.slope * (internal ? 1 : 1) };
-  };
-
-  const lerpV = (a: TV, b: TV, t: number): TV => ({
-    x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t,
-    nx: a.nx + (b.nx - a.nx) * t, ny: a.ny + (b.ny - a.ny) * t, nz: a.nz + (b.nz - a.nz) * t,
-  });
-
-  const clipPoly = (poly: TV[], plane: number, keepAbove: boolean): TV[] => {
-    const out: TV[] = [];
-    for (let i = 0; i < poly.length; i++) {
-      const a = poly[i], b = poly[(i + 1) % poly.length];
-      const da = keepAbove ? a.z - plane : plane - a.z;
-      const db = keepAbove ? b.z - plane : plane - b.z;
-      if (da >= 0) out.push(a);
-      if ((da >= 0) !== (db >= 0)) {
-        const t = da / (da - db);
-        const m = lerpV(a, b, t);
-        m.z = plane;
-        out.push(m);
-      }
-    }
-    return out;
-  };
-
-  const push = (v: TV): number => gb.v(v.x, v.y, v.z, v.nx, v.ny, v.nz, Math.atan2(v.y, v.x) / TAU + 0.5, v.z / 10);
-
-  const emit = (a: TV, b: TV, cc: TV) => {
-    let poly: TV[] = [a, b, cc];
-    const zmin = Math.min(a.z, b.z, cc.z), zmax = Math.max(a.z, b.z, cc.z);
-    if (zmax < z0 - eps || zmin > z1 + eps) return;
-    if (zmin < z0) poly = clipPoly(poly, z0, true);
-    if (poly.length >= 3 && zmax > z1) poly = clipPoly(poly, z1, false);
-    if (poly.length < 3) return;
-    const cl = poly.map(clampV);
-    for (const v of cl) {
-      if (Math.abs(v.z - z0) < eps) bnd0.push([v.x, v.y]);
-      else if (Math.abs(v.z - z1) < eps) bnd1.push([v.x, v.y]);
-    }
-    const ids = cl.map(push);
-    for (let i = 1; i + 1 < ids.length; i++) {
-      if (internal) gb.tri(ids[0], ids[i + 1], ids[i]); else gb.tri(ids[0], ids[i], ids[i + 1]);
-    }
-  };
-
-  const nmin = Math.floor((z0 - ph) / P) - 2, nmax = Math.ceil((z1 - ph) / P) + 1;
-  for (let n = nmin; n <= nmax; n++) {
-    for (let k = 0; k < 4; k++) {
-      const sg = segs[k];
-      const zlo = sg.t0 + n * P + ph, zhi = sg.t1 + n * P + ph + P;
-      if (zhi < z0 - eps || zlo > z1 + eps) continue;
-      const zmid = (sg.t0 + sg.t1) / 2 + n * P + ph + Math.PI * c;
-      const inZone = (o.c0 && zmid < z0 + L0 + 1.5 * P) || (o.c1 && zmid > z1 - L1 - 1.5 * P);
-      const flat = sg.r0 === sg.r1;
-      const m = inZone ? (flat ? 3 : fine) : 1;
-      const slope = (sg.r1 - sg.r0) / (sg.t1 - sg.t0);
-      for (let q = 0; q < m; q++) {
-        const ta = sg.t0 + ((sg.t1 - sg.t0) * q) / m, tb = sg.t0 + ((sg.t1 - sg.t0) * (q + 1)) / m;
-        const ra = sg.r0 + slope * (ta - sg.t0), rb = sg.r0 + slope * (tb - sg.t0);
-        const col = (th: number, t: number, r: number): TV => {
-          const cs = Math.cos(th), sn = Math.sin(th);
-          let nx = r * cs - c * slope * sn, ny = c * slope * cs + r * sn, nz = -r * slope;
-          const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
-          const sg2 = internal ? -1 : 1;
-          return { x: r * cs, y: r * sn, z: t + n * P + ph + c * th, nx: sg2 * nx, ny: sg2 * ny, nz: sg2 * nz };
-        };
-        let pa = col(0, ta, ra), pb = col(0, tb, rb);
-        for (let j = 1; j <= N; j++) {
-          const th = (TAU * j) / N;
-          const na = col(th, ta, ra), nb = col(th, tb, rb);
-          emit(pa, na, nb);
-          emit(pa, nb, pb);
-          pa = na; pb = nb;
-        }
-      }
-    }
-  }
-
-  // торцевые заглушки наружной резьбы — по фактическому контуру обрезки.
-  // Контур звездчатый относительно оси (профиль резьбы лежит между
-  // rMin и rMaj), поэтому веер из центра корректен. Порядок точек — по
-  // возрастанию полярного угла, с dedup на стыке ±π: без замыкающего
-  // dedup остаётся дублирующая вершина и разрыв обхода.
-  if (!internal && o.caps !== false) {
-    const cap = (pts: [number, number][], z: number, sgn: 1 | -1) => {
-      const arr = pts.map((q) => ({ x: q[0], y: q[1], a: ((Math.atan2(q[1], q[0]) % TAU) + TAU) % TAU }));
-      arr.sort((u, v) => u.a - v.a);
-      const uniq: [number, number][] = [];
-      for (const q of arr) {
-        if (uniq.length === 0 || Math.hypot(q.x - uniq.at(-1)![0], q.y - uniq.at(-1)![1]) > 1e-6) uniq.push([q.x, q.y]);
-      }
-      if (uniq.length > 1 && Math.hypot(uniq[0][0] - uniq.at(-1)![0], uniq[0][1] - uniq.at(-1)![1]) < 1e-6) uniq.pop();
-      if (uniq.length < 3) return;
-      const ids = uniq.map((q) => gb.v(q[0], q[1], z, 0, 0, sgn));
-      const ctr = gb.v(0, 0, z, 0, 0, sgn);
-      for (let i = 0; i < ids.length; i++) {
-        const a = ids[i], b = ids[(i + 1) % ids.length];
-        if (sgn === 1) gb.tri(ctr, a, b);
-        else gb.tri(ctr, b, a);
-      }
+  // боковая поверхность: у каждой полосы (сегмента профиля) свои вершины — острые кромки
+  // вершины/впадины получают раздельные нормали; позиции вершин совпадают бит в бит
+  const band = (i: number) => {
+    const k = i % K;
+    const r0 = prof[k].r, r1 = prof[k + 1].r;
+    const sl = (r1 - r0) / (prof[k + 1].t - prof[k].t);
+    const vert = (j: number, row: number) => {
+      const [x, y, z] = X(j, row);
+      const r = rAt(row);
+      // n = X_θ × X_t для X(θ,t) = (r cosθ, r sinθ, t + cθ)
+      return gb.v(x, y, z, r * cosT[j] - c * sl * sinT[j], c * sl * cosT[j] + r * sinT[j], -r * sl);
     };
-    cap(bnd0, z0, -1);
-    cap(bnd1, z1, 1);
+    return { lo: (j: number) => vert(j, i), hi: (j: number) => vert(j, i + 1) };
+  };
+  for (let i = 0; i < M; i++) {
+    const b = band(i);
+    const lo: number[] = [], hi: number[] = [];
+    for (let j = 0; j < N; j++) { lo.push(b.lo(j)); hi.push(b.hi(j)); }
+    for (let j = 0; j + 1 < N; j++) gb.quad(lo[j], lo[j + 1], hi[j + 1], hi[j]);
+    if (i + K + 1 <= M) {
+      // шов: колонна N−1 полосы i ↔ колонна 0 полосы i+K (тот же сегмент профиля, следующий виток)
+      const b2 = band(i + K);
+      gb.quad(lo[N - 1], b2.lo(0), b2.hi(0), hi[N - 1]);
+    }
   }
-  const g = gb.build();
-  // сварка вершин: экономит память (нормали вдоль винтовой линии совпадают)
-  return mergeVertices(g, 1e-5);
+  // торцы: геликоид от оси + плоское сечение по профилю в полуплоскости шва
+  const tri = (a: number[], b: number[], d: number[]) => {
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+    const vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    gb.tri(gb.v(a[0], a[1], a[2], nx, ny, nz), gb.v(b[0], b[1], b[2], nx, ny, nz), gb.v(d[0], d[1], d[2], nx, ny, nz));
+  };
+  const axis = (p: number[]) => [0, 0, p[2]];
+  /**
+   * helix — граничная винтовая цепочка (θ растёт на 2π), column — профиль в полуплоскости
+   * шва снизу вверх (column[0] = helix[0].z, column.at(-1) = helix.at(-1).z).
+   * bottom: обход торца по часовой (вид снаружи снизу), иначе — верхний торец.
+   */
+  const cap = (helix: number[][], column: number[][], bottom: boolean) => {
+    const A = helix.map(axis);
+    for (let k = 0; k + 1 < helix.length; k++) {
+      if (bottom) { tri(A[k], helix[k + 1], helix[k]); tri(A[k], A[k + 1], helix[k + 1]); }
+      else { tri(A[k], helix[k], helix[k + 1]); tri(A[k], helix[k + 1], A[k + 1]); }
+    }
+    // «лесенка» между двумя z-монотонными цепочками: профиль и ось
+    let ci = 0, ai = 0;
+    while (ci < column.length - 1 || ai < A.length - 1) {
+      const advCol = ai >= A.length - 1 || (ci < column.length - 1 && column[ci + 1][2] <= A[ai + 1][2]);
+      if (advCol) {
+        if (bottom) tri(column[ci], column[ci + 1], A[ai]); else tri(column[ci + 1], column[ci], A[ai]);
+        ci++;
+      } else {
+        if (bottom) tri(A[ai + 1], A[ai], column[ci]); else tri(A[ai], A[ai + 1], column[ci]);
+        ai++;
+      }
+    }
+  };
+  const botHelix: number[][] = [];
+  for (let j = 0; j < N; j++) botHelix.push(X(j, 0));
+  botHelix.push(X(0, K));
+  const botCol: number[][] = [];
+  for (let i = 0; i <= K; i++) botCol.push(X(0, i));
+  cap(botHelix, botCol, true);
+  const topHelix: number[][] = [X(N - 1, M - K)];
+  for (let j = 0; j < N; j++) topHelix.push(X(j, M));
+  const topCol: number[][] = [];
+  for (let i = M - K; i <= M; i++) topCol.push(X(N - 1, i));
+  cap(topHelix, topCol, false);
+  return gb.build();
+}
+
+/**
+ * Настоящая винтовая резьба (ISO 68-1, правая, ось Z): профиль 60° разворачивается по винтовой
+ * линии в замкнутый стержень, который обрезается булевыми операциями ядра manifold-3d.
+ *
+ * - Наружная резьба — тело резьбы: стержень ∩ заготовка [z0, z1] с коническими фасками c0/c1
+ *   (радиус фаски на торце + dr/dz).
+ * - Внутренняя резьба (`internal`) — тело-«метчик» для ВЫЧИТАНИЯ из корпуса: стержень по профилю
+ *   гайки на [z0, z1] ∪ конусы зенковок c0/c1. Сердцевина метчика сплошная, поэтому корпус
+ *   строится без отверстия: `subtract(корпус, thread{internal})`.
+ *
+ * Результат всегда замкнутое ориентированное тело — масса и объём точные.
+ */
+export function thread(o: ThreadOpts): THREE.BufferGeometry {
+  const { P, rMaj, rMin, z0, z1 } = o;
+  if (!(P > 0) || !(rMaj > rMin) || !(rMin > 0) || !(z1 > z0)) throw new Error(`thread: некорректные размеры (P=${P}, rMaj=${rMaj}, rMin=${rMin}, z0=${z0}, z1=${z1})`);
+  const internal = !!o.internal;
+  const N = Math.max(12, Math.round(o.N));
+  const ph = ((o.phase ?? 0) / 360) * P;
+  const prof = threadProfile(P, rMaj, rMin, internal);
+  // стержень с запасом ≥ 1 шага за каждым торцом (торцевые геликоиды занимают один шаг по z)
+  const nmin = Math.floor((z0 - ph) / P) - 2;
+  const nmax = Math.ceil((z1 - ph) / P) + 2;
+  const rod = helicalRod(prof, P, ph + nmin * P, nmax - nmin, N);
+  // радиус заготовки чуть больше вершины резьбы: цилиндр заготовки не касается вершин
+  const R = rMaj + Math.max(0.05 * (rMaj - rMin), 1e-3);
+  if (!internal) {
+    const pr: P2[] = [[0, z0]];
+    if (o.c0 && o.c0.r < R) { pr.push([Math.max(o.c0.r, 0), z0]); pr.push([R, z0 + (R - Math.max(o.c0.r, 0)) / o.c0.slope]); }
+    else pr.push([R, z0]);
+    if (o.c1 && o.c1.r < R) { pr.push([R, z1 - (R - Math.max(o.c1.r, 0)) / o.c1.slope]); pr.push([Math.max(o.c1.r, 0), z1]); }
+    else pr.push([R, z1]);
+    pr.push([0, z1]);
+    return csg('intersect', rod, [revolve(pr, N)]);
+  }
+  const tap = csg('intersect', rod, [revolve([[0, z0], [R, z0], [R, z1], [0, z1]], N)]);
+  const cones: THREE.BufferGeometry[] = [];
+  if (o.c0 && o.c0.r > rMin) cones.push(revolve([[0, z0], [o.c0.r, z0], [0, z0 + o.c0.r / o.c0.slope]], N));
+  if (o.c1 && o.c1.r > rMin) cones.push(revolve([[0, z1 - o.c1.r / o.c1.slope], [o.c1.r, z1], [0, z1]], N));
+  return cones.length ? csg('union', tap, cones) : tap;
 }
 
 /* ───────────────────────── развёртка профиля по винтовой линии ───────────────────────── */
@@ -531,22 +528,9 @@ export function transformGeom(g: THREE.BufferGeometry, m: THREE.Matrix4): THREE.
   return out;
 }
 
+/** Булева операция (manifold-3d): результат — замкнутое ориентированное тело. */
 export function csg(op: 'union' | 'subtract' | 'intersect', a: THREE.BufferGeometry, bs: THREE.BufferGeometry[]): THREE.BufferGeometry {
-  const ev = new Evaluator();
-  ev.attributes = ['position', 'normal', 'uv'];
-  ev.useGroups = false;
-  const operation = op === 'union' ? ADDITION : op === 'subtract' ? SUBTRACTION : INTERSECTION;
-  let cur: Brush = new Brush(ensureIndexed(a));
-  cur.updateMatrixWorld();
-  for (const b of bs) {
-    const br = new Brush(ensureIndexed(b));
-    br.updateMatrixWorld();
-    const res = ev.evaluate(cur, br, operation);
-    res.updateMatrixWorld();
-    cur = res;
-  }
-  const g = cur.geometry;
-  return ensureIndexed(g);
+  return booleanOp(op, a, bs);
 }
 
 export function euler(r: [number, number, number]): THREE.Matrix4 {

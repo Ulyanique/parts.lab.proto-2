@@ -6,6 +6,10 @@ import * as THREE from 'three';
 import { buildPart, buildPartCached } from '../src/core/build';
 import { createGeometryCache, nodeIdentifiers, nodeKey } from '../src/core/geocache';
 import type { PartDef, Registry } from '../src/core/types';
+import { initBooleanKernel } from '../src/core/boolean';
+
+// булево ядро manifold-3d (WASM) — до первой сборки детали
+await initBooleanKernel();
 
 const dir = path.resolve('src/catalog/parts');
 const parts: PartDef[] = fs

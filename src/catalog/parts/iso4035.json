@@ -241,24 +241,23 @@
       "name": "Гайка",
       "material": "$body",
       "node": {
-        "op": "merge",
-        "children": [
-          {
-            "op": "prism",
-            "n": 6,
-            "s": "s",
-            "z0": 0,
-            "z1": "m",
-            "top": {
-              "r0": "dw/2",
-              "ang": 30
-            },
-            "bot": {
-              "r0": "dw/2",
-              "ang": 30
-            },
-            "hole": "rcs"
+        "op": "subtract",
+        "a": {
+          "op": "prism",
+          "n": 6,
+          "s": "s",
+          "z0": 0,
+          "z1": "m",
+          "top": {
+            "r0": "dw/2",
+            "ang": 30
           },
+          "bot": {
+            "r0": "dw/2",
+            "ang": 30
+          }
+        },
+        "b": [
           {
             "op": "thread",
             "internal": true,

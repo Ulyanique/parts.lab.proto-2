@@ -153,15 +153,3 @@ export function handleWorkerMessage(
     post(msg);
   }
 }
-
-if (typeof self !== 'undefined') {
-  // Реальный Web Worker: вешаем обработчик на глобальный self.
-  // В Node (тесты) `self` не определён — протокол проверяется через
-  // handleWorkerMessage напрямую.
-  self.onmessage = (e: MessageEvent<WorkerInit | WorkerReq>) => {
-    handleWorkerMessage(e.data, (msg, transfer) => {
-      if (transfer) (self as unknown as Worker).postMessage(msg, transfer);
-      else (self as unknown as Worker).postMessage(msg);
-    });
-  };
-}

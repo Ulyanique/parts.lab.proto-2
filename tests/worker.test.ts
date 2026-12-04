@@ -5,6 +5,10 @@ import path from 'node:path';
 import { handleWorkerMessage } from '../src/core/worker';
 import type { WorkerInit, WorkerReq, WorkerRes, WorkerErr } from '../src/core/worker';
 import type { PartDef } from '../src/core/types';
+import { initBooleanKernel } from '../src/core/boolean';
+
+// булево ядро manifold-3d (WASM) — до первой сборки детали
+await initBooleanKernel();
 
 const dir = path.resolve('src/catalog/parts');
 const parts: PartDef[] = fs

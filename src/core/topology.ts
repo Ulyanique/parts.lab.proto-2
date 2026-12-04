@@ -45,22 +45,29 @@ export function auditMeshData(
   const idx = indices ?? Array.from({ length: nv }, (_, i) => i);
   const nt = Math.floor(idx.length / 3);
 
-  // канонический номер вершины (сварка по квантованной позиции)
+  // канонический номер вершины (сварка по квантованной позиции); числовой хэш ячейки с проверкой
+  // равенства — без строковых ключей (аудит вызывается на каждой булевой операции)
   let canon: (i: number) => number = (i) => i;
   if (opts.weld && opts.weld > 0) {
     const q = 1 / opts.weld;
-    const ids = new Map<string, number>();
+    const buckets = new Map<number, number[]>();
+    const cells: number[] = [];
     const cache = new Int32Array(nv).fill(-1);
     canon = (i) => {
       if (cache[i] >= 0) return cache[i];
-      const k = `${Math.round(positions[i * 3] * q)},${Math.round(positions[i * 3 + 1] * q)},${Math.round(positions[i * 3 + 2] * q)}`;
-      let id = ids.get(k);
-      if (id === undefined) {
-        id = ids.size;
-        ids.set(k, id);
+      const ix = Math.round(positions[i * 3] * q),
+        iy = Math.round(positions[i * 3 + 1] * q),
+        iz = Math.round(positions[i * 3 + 2] * q);
+      const h = Math.imul(ix | 0, 73856093) ^ Math.imul(iy | 0, 19349663) ^ Math.imul(iz | 0, 83492791);
+      let list = buckets.get(h);
+      if (!list) buckets.set(h, (list = []));
+      for (const id of list) {
+        if (cells[id * 3] === ix && cells[id * 3 + 1] === iy && cells[id * 3 + 2] === iz) return (cache[i] = id);
       }
-      cache[i] = id;
-      return id;
+      const id = cells.length / 3;
+      cells.push(ix, iy, iz);
+      list.push(id);
+      return (cache[i] = id);
     };
   }
 
@@ -68,9 +75,15 @@ export function auditMeshData(
     Number.isFinite(positions[i * 3]) && Number.isFinite(positions[i * 3 + 1]) && Number.isFinite(positions[i * 3 + 2]);
   const valid = (i: number) => Number.isInteger(i) && i >= 0 && i < nv && finite(i);
 
-  // ребро → [число граней, число обходов в направлении min→max]
-  const edges = new Map<string, [number, number]>();
-  const seen = new Set<string>();
+  // ребро (min,max), ключ min·nv + max → число граней + 65536 · число обходов в направлении min→max
+  const edges = new Map<number, number>();
+  const addEdge = (u: number, v: number) => {
+    const k = u < v ? u * nv + v : v * nv + u;
+    edges.set(k, (edges.get(k) ?? 0) + 1 + (u < v ? 65536 : 0));
+  };
+  // повтор треугольника: (lo·nv + mid) → hi для упорядоченной тройки; редкие совпадения пары — в строковый набор
+  const triFirst = new Map<number, number>();
+  const triMore = new Set<string>();
   let degenerate = 0,
     duplicateTriangles = 0,
     invalid = 0;
@@ -109,28 +122,30 @@ export function auditMeshData(
       continue;
     }
 
-    const tk = [a, b, c].sort((x, y) => x - y).join(',');
-    if (seen.has(tk)) duplicateTriangles++;
-    else seen.add(tk);
-
-    for (const [u, v] of [
-      [a, b],
-      [b, c],
-      [c, a],
-    ]) {
-      const k = u < v ? `${u},${v}` : `${v},${u}`;
-      const e = edges.get(k);
-      if (e) {
-        e[0]++;
-        if (u < v) e[1]++;
-      } else edges.set(k, [1, u < v ? 1 : 0]);
+    const lo = Math.min(a, b, c),
+      hi = Math.max(a, b, c),
+      mid = a + b + c - lo - hi;
+    const k1 = lo * nv + mid;
+    const prev = triFirst.get(k1);
+    if (prev === undefined) triFirst.set(k1, hi);
+    else if (prev === hi) duplicateTriangles++;
+    else {
+      const tk = `${lo},${mid},${hi}`;
+      if (triMore.has(tk)) duplicateTriangles++;
+      else triMore.add(tk);
     }
+
+    addEdge(a, b);
+    addEdge(b, c);
+    addEdge(c, a);
   }
 
   let openEdges = 0,
     nonManifoldEdges = 0,
     inconsistentWindingEdges = 0;
-  for (const [n, fwd] of edges.values()) {
+  for (const packed of edges.values()) {
+    const n = packed & 0xffff,
+      fwd = packed >>> 16;
     if (n === 1) openEdges++;
     else if (n > 2) nonManifoldEdges++;
     else if (fwd !== 1) inconsistentWindingEdges++; // две грани, одно направление обхода

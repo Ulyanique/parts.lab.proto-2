@@ -5,6 +5,10 @@ import path from 'node:path';
 import { buildPart } from '../src/core/build';
 import { auditGeometry, isClosedSolid } from '../src/core/topology';
 import type { PartDef, Registry } from '../src/core/types';
+import { initBooleanKernel } from '../src/core/boolean';
+
+// булево ядро manifold-3d (WASM) — до первой сборки детали
+await initBooleanKernel();
 
 const dir = path.resolve('src/catalog/parts');
 const parts: PartDef[] = fs
@@ -21,36 +25,11 @@ const reg: Registry = {
 
 
 
-// Известные незамкнутости, которые требуют отдельного эпика «твёрдое тело резьбы/CSG».
-// Категория 'known-open': компонент с указанным префиксом имени допускает open>0.
-// Причина documented в каждом пункте.
-const KNOWN_OPEN: { id: string; component: string; why: string }[] = [
-  // Наружная резьба с фаской: шейка перехода между зоной фаски и основной резьбой
-  // (cone-clip seam). Заглушки торцов уже замкнуты; остаток — 22 ребра на стыке.
-  { id: 'din6921', component: 'Резьба', why: 'chamfer cone-clip seam' },
-  { id: 'din975', component: 'Шпилька', why: 'chamfer cone-clip seam' },
-  { id: 'iso4014', component: 'Резьба', why: 'chamfer cone-clip seam' },
-  { id: 'iso4017', component: 'Резьба', why: 'chamfer cone-clip seam' },
-  { id: 'iso4762', component: 'Резьба', why: 'chamfer cone-clip seam' },
-  { id: 'iso7380', component: 'Резьба', why: 'chamfer cone-clip seam' },
-  { id: 'iso10642', component: 'Резьба', why: 'chamfer cone-clip seam' },
-  { id: 'joint_bolt', component: 'Резьба', why: 'chamfer cone-clip seam' },
-  // Внутренняя резьба гаек: сквозное отверстие, резьба обрывается на окружности
-  // отвора — требует сращивания с телом отвора (solid thread).
-  { id: 'din1587', component: 'Резьба', why: 'internal thread through-hole terminus' },
-  { id: 'iso4032', component: 'Гайка', why: 'internal thread through-hole terminus' },
-  { id: 'iso4035', component: 'Гайка', why: 'internal thread through-hole terminus' },
-  { id: 'iso7040', component: 'Корпус', why: 'internal thread through-hole terminus' },
-  { id: 'joint_bolt', component: 'Гайка', why: 'internal thread through-hole terminus' },
-  // Головки винтов/шпилек: CSG (подстановка/вычитание) даёт open/nonman на стыках.
-  { id: 'iso10642', component: 'Головка', why: 'CSG head seam' },
-  { id: 'iso4762', component: 'Головка', why: 'CSG head seam' },
-  { id: 'iso7380', component: 'Головка', why: 'CSG head seam' },
-  // Сепараторы подшипников: сложная звёздная топология с сквозными отверстиями.
-  { id: 'iso104_511xx', component: 'Сепаратор', why: 'separator star topology' },
-  { id: 'iso15_6xxx', component: 'Сепаратор', why: 'separator star topology' },
-  { id: 'iso15_nu', component: 'Сепаратор', why: 'separator star topology' },
-];
+// Известные незамкнутости: компонент с указанным префиксом имени допускает open/nonman/degen > 0,
+// причина обязательна. С 2026-12-04 список пуст: булево ядро manifold-3d и замкнутая резьба
+// (стержень + булева обрезка) дают замкнутые тела во всём каталоге. Новая запись — только с причиной
+// и планом устранения; устаревшая запись роняет тест ниже.
+const KNOWN_OPEN: { id: string; component: string; why: string }[] = [];
 
 test('catalog: all parts build with positive volume and mass', () => {
   const openSeen = new Set<string>();
@@ -77,9 +56,9 @@ test('catalog: all parts build with positive volume and mass', () => {
     assert.ok(built.volume > 0, `${def.id}: volume must be > 0`);
     assert.ok(built.mass > 0, `${def.id}: mass must be > 0`);
     for (const m of built.meshes) {
-      // общий аудит экосистемы (parts.lab.topology-fixtures/v1); сварка 1e-3 мм — вершины,
-      // разрезанные по нормалям, считаются одной
-      const t = auditGeometry(m.geometry, { weld: 1e-3 });
+      // общий аудит экосистемы (parts.lab.topology-fixtures/v1); сварка 1e-5 мм (10 нм) — вершины,
+      // разрезанные по нормалям острых кромок, считаются одной
+      const t = auditGeometry(m.geometry, { weld: 1e-5 });
       assert.equal(t.invalid, 0, `${def.id}/${m.name}: некорректные индексы/координаты`);
       if (isClosedSolid(t)) continue;
       const known = KNOWN_OPEN.find((k) => k.id === def.id && m.name.startsWith(k.component));
@@ -107,5 +86,22 @@ test('catalog: no standalone part duplicates a variant of another part (AGENTS.m
     const main = p.standards.find((s) => s.rel === 'осн.')?.code ?? p.standards[0]?.code;
     const owner = main ? variantOwner.get(main) : undefined;
     assert.ok(!owner || owner === p.id, `${p.id}: основной стандарт «${main}» уже есть как вариант детали ${owner}`);
+  }
+});
+
+test('catalog: smallest and largest table rows also build closed solids', () => {
+  // крайние размеры — самые хрупкие для резьбы и булевых операций (мелкий шаг, длинная шпилька)
+  for (const def of parts) {
+    const key = def.params?.find((p) => p.key);
+    const rows = def.table ? Object.keys(def.table) : [];
+    if (!key || rows.length < 2) continue;
+    for (const row of [rows[0], rows[rows.length - 1]]) {
+      const built = buildPart(def, { [key.id]: row }, reg);
+      for (const m of built.meshes) {
+        const t = auditGeometry(m.geometry, { weld: 1e-5 });
+        assert.ok(isClosedSolid(t), `${def.id} ${row}/${m.name}: ${JSON.stringify(t)}`);
+        assert.ok(m.volume > 0, `${def.id} ${row}/${m.name}: объём > 0`);
+      }
+    }
   }
 });

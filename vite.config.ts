@@ -15,6 +15,11 @@ export default defineConfig({
     host: '0.0.0.0',
     allowedHosts: true,
   },
+  // manifold-3d находит WASM через new URL('manifold.wasm', import.meta.url): пре-бандлинг
+  // dev-сервера перенёс бы модуль в .vite/deps без WASM рядом
+  optimizeDeps: {
+    exclude: ['manifold-3d'],
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "src"),
