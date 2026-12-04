@@ -7,6 +7,27 @@ import type { PartPreset } from '@/utils/presets';
 
 type Tab = 'params' | 'dims' | 'bom' | 'json';
 
+/** Форматы экспорта. Основные — сразу на панели, остальные — в раскрываемом блоке «Ещё». */
+export type ExportKind = 'stl' | 'stla' | 'obj' | 'glb' | '3mf' | 'step' | 'png' | 'json' | 'report' | 'csv';
+
+interface ExportFormat { kind: ExportKind; label: string; hint: string }
+
+const EXPORT_PRIMARY: ExportFormat[] = [
+  { kind: 'stl', label: 'STL', hint: 'Бинарный STL · мм, Z вверх' },
+  { kind: '3mf', label: '3MF', hint: '3MF для слайсеров · мм, цвета материалов' },
+  { kind: 'step', label: 'STEP', hint: 'STEP AP203 · тесселированное B-rep тело, мм' },
+  { kind: 'glb', label: 'GLB', hint: 'glTF 2.0 · PBR-материалы, метры, Y вверх' },
+  { kind: 'png', label: 'PNG', hint: 'Снимок вьюпорта' },
+];
+
+const EXPORT_MORE: ExportFormat[] = [
+  { kind: 'stla', label: 'STL ASCII', hint: 'Текстовый STL — читаемый, удобен для diff' },
+  { kind: 'obj', label: 'OBJ', hint: 'Wavefront OBJ + MTL · мм, Z вверх' },
+  { kind: 'report', label: 'Отчёт', hint: 'Отчёт JSON: параметры, размеры, масса, BOM' },
+  { kind: 'csv', label: 'BOM CSV', hint: 'Спецификация для Excel / LibreOffice' },
+  { kind: 'json', label: 'Описание', hint: 'Исходное JSON-описание детали (PartDef)' },
+];
+
 interface Props {
   def: PartDef;
   states: ParamState[];
@@ -16,7 +37,7 @@ interface Props {
   onMat: (slot: string, v: string) => void;
   onApplyJson: (text: string) => string | null;
   onReset: () => void;
-  onExport: (kind: 'stl' | 'obj' | 'glb' | 'png' | 'json' | 'csv' | 'step') => void;
+  onExport: (kind: ExportKind) => void;
   exporting: string | null;
   presets: PartPreset[];
   onSavePreset: (name: string) => void;
@@ -71,6 +92,7 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
   const [presetName, setPresetName] = useState('');
   const [presetsOpen, setPresetsOpen] = useState(false);
   const [jsonErr, setJsonErr] = useState<string | null>(null);
+  const [exportMore, setExportMore] = useState(false);
   useEffect(() => { setDraft(JSON.stringify(def, null, 2)); setJsonErr(null); }, [def]);
 
   const size = useMemo(() => (part ? bbox(part) : null), [part]);
@@ -319,20 +341,42 @@ export function Inspector({ def, states, part, mats, onParam, onMat, onApplyJson
 
       <div className="shrink-0 border-t border-neutral-200 px-4 pb-4 pt-3">
         <Label>Экспорт модели · мм</Label>
-        <div className="grid grid-cols-7 gap-1.5">
-          {(['stl', 'obj', 'glb', 'step', 'png', 'json', 'csv'] as const).map((k) => (
-            <button
-              key={k}
-              disabled={!part || exporting !== null}
-              onClick={() => onExport(k)}
-              className="h-8 border border-neutral-900 font-mono text-[10.5px] uppercase tracking-[0.1em] transition-colors hover:bg-neutral-900 hover:text-white disabled:cursor-not-allowed disabled:border-neutral-200 disabled:text-neutral-300 disabled:hover:bg-transparent disabled:hover:text-neutral-300"
-            >
-              {exporting === k ? '…' : k}
-            </button>
-          ))}
+        <div className="grid grid-cols-5 gap-1.5">
+          {EXPORT_PRIMARY.map((f) => <ExportButton key={f.kind} f={f} part={part} exporting={exporting} onExport={onExport} />)}
         </div>
-        <div className="mt-2 text-[10px] leading-snug text-neutral-400">STL/OBJ — Z вверх, мм · GLB — PBR-материалы, метры, Y вверх · полигональная сетка</div>
+        <button
+          type="button"
+          aria-expanded={exportMore}
+          aria-controls="export-more"
+          onClick={() => setExportMore((v) => !v)}
+          className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-500 hover:text-neutral-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-neutral-900"
+        >
+          {exportMore ? '− Скрыть форматы' : '+ Ещё форматы'}
+        </button>
+        {exportMore && (
+          <div id="export-more" className="mt-1.5 grid grid-cols-3 gap-1.5">
+            {EXPORT_MORE.map((f) => <ExportButton key={f.kind} f={f} part={part} exporting={exporting} onExport={onExport} />)}
+          </div>
+        )}
+        <div className="mt-2 text-[10px] leading-snug text-neutral-400">STL/3MF/STEP/OBJ — мм, Z вверх · GLB — метры, Y вверх · полигональная сетка</div>
       </div>
     </aside>
+  );
+}
+
+function ExportButton({ f, part, exporting, onExport }: { f: ExportFormat; part: BuiltPart | null; exporting: string | null; onExport: (k: ExportKind) => void }) {
+  const busy = exporting === f.kind;
+  return (
+    <button
+      type="button"
+      title={f.hint}
+      aria-label={`Экспорт: ${f.hint}`}
+      aria-busy={busy}
+      disabled={!part || exporting !== null}
+      onClick={() => onExport(f.kind)}
+      className="h-8 truncate border border-neutral-900 px-1 font-mono text-[10.5px] uppercase tracking-[0.08em] transition-colors hover:bg-neutral-900 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 disabled:cursor-not-allowed disabled:border-neutral-200 disabled:text-neutral-300 disabled:hover:bg-transparent disabled:hover:text-neutral-300"
+    >
+      {busy ? '…' : f.label}
+    </button>
   );
 }

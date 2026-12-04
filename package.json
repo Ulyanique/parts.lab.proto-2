@@ -1,7 +1,8 @@
 {
-  "name": "react-vite-tailwind",
+  "name": "geometria",
   "private": true,
-  "version": "0.0.0",
+  "description": "Geometria — параметрический каталог стандартных крепёжных и машиностроительных деталей ISO · DIN · ГОСТ с 3D-просмотром и экспортом STL/3MF/STEP/GLB",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

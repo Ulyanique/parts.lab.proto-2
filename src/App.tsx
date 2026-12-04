@@ -4,7 +4,9 @@ import { buildPart, resolveParams } from '@/core/build';
 import { buildPartAsync } from '@/core/workerClient';
 import type { Val } from '@/core/expr';
 import type { BuiltPart, ParamState, PartDef } from '@/core/types';
-import { exportBomCSV, exportGLB, exportOBJ, exportSTL, fileBase, saveBlob } from '@/core/export';
+import { exportBomCSV, exportGLB, exportOBJ, exportSTL, exportSTLAscii, fileBase, saveBlob } from '@/core/export';
+import { export3MF } from '@/core/export3mf';
+import { exportReportJSON } from '@/core/report';
 import { exportSTEP } from '@/core/step';
 import { checkJsonSize, checkInputLimits } from '@/core/limits';
 import { deletePreset, loadPresets, savePreset, type PartPreset } from '@/utils/presets';
@@ -12,9 +14,12 @@ import { decodeState, encodeState } from '@/utils/url';
 import type { Engine } from '@/render/engine';
 import { Sidebar } from '@/ui/Sidebar';
 import { Viewport } from '@/ui/Viewport';
-import { Inspector } from '@/ui/Inspector';
+import { Inspector, type ExportKind } from '@/ui/Inspector';
+import { ErrorBoundary } from '@/ui/ErrorBoundary';
 
 const INITIAL = loadCatalog();
+/** Сколько собранных конфигураций держать в памяти (LRU). */
+const BUILD_CACHE_SIZE = 32;
 
 export default function App() {
   const [catalog, setCatalog] = useState<PartDef[]>(INITIAL);
@@ -49,6 +54,8 @@ export default function App() {
   // Избегает пересборки геометрии при возврате к прежним параметрам
   // (переключение значения туда-обратно).
   const buildCache = useRef<Map<string, BuiltPart>>(new Map());
+  const partRef = useRef<BuiltPart | null>(null);
+  useEffect(() => { partRef.current = part; }, [part]);
 
   const def = catalog.find((p) => p.id === sel) ?? catalog[0];
   const input = inputs[def.id];
@@ -62,15 +69,23 @@ export default function App() {
     let cancelled = false;
     // Кэш: если эта конфигурация уже собрана, не пересоздавать геометрию.
     const cacheKey = `${def.id}:${JSON.stringify(input ?? {})}:${JSON.stringify(matSel ?? {})}`;
-    const cached = buildCache.current.get(cacheKey);
+    const cache = buildCache.current;
+    // Геометрия, которая больше не в кэше и не на экране, освобождается (AGENTS.md §2.3).
+    // Части из кэша не диспоузим: к ним можно вернуться без пересборки.
+    const swapTo = (next: BuiltPart) => setPart((prev) => {
+      if (prev && prev !== next && ![...cache.values()].includes(prev)) {
+        const keep = new Set(next.meshes.map((m) => m.geometry));
+        for (const m of prev.meshes) if (!keep.has(m.geometry)) m.geometry.dispose();
+      }
+      return next;
+    });
+    const cached = cache.get(cacheKey);
     if (cached) {
+      // LRU: перемещаем в конец, чтобы показанная часть вытеснялась последней
+      cache.delete(cacheKey);
+      cache.set(cacheKey, cached);
       setMs(0);
-      setPart((prev) => {
-        if (prev && prev !== cached) {
-          for (const m of prev.meshes) m.geometry.dispose();
-        }
-        return cached;
-      });
+      swapTo(cached);
       setError(null);
       setBusy(false);
       return;
@@ -83,27 +98,18 @@ export default function App() {
             for (const m of p.meshes) m.geometry.dispose();
             return;
           }
-          // сохранём в кэш до установки, чтобы избежать двойной сборки
-          if (buildCache.current.size >= 32) {
-            // выбрасываем самый старый вход (Map сохраняет порядок вставки)
-            const oldestKey = buildCache.current.keys().next().value;
+          if (cache.size >= BUILD_CACHE_SIZE) {
+            // вытесняем самый давно использованный вход (Map хранит порядок вставки)
+            const oldestKey = cache.keys().next().value;
             if (oldestKey !== undefined) {
-              const old = buildCache.current.get(oldestKey);
-              if (old) for (const m of old.meshes) m.geometry.dispose();
-              buildCache.current.delete(oldestKey);
+              const old = cache.get(oldestKey);
+              cache.delete(oldestKey);
+              if (old && old !== partRef.current) for (const m of old.meshes) m.geometry.dispose();
             }
           }
-          buildCache.current.set(cacheKey, p);
+          cache.set(cacheKey, p);
           setMs(elapsed);
-          setPart((prev) => {
-            if (prev) {
-              const seen = new Set(p.meshes.map((m) => m.geometry));
-              for (const m of prev.meshes) {
-                if (!seen.has(m.geometry)) m.geometry.dispose();
-              }
-            }
-            return p;
-          });
+          swapTo(p);
           setError(null);
           setBusy(false);
         })
@@ -159,9 +165,16 @@ export default function App() {
     });
   }, [def.id]);
 
-  const onApplyJson = useCallback((text: string): string | null => {
-    // каталог меняется — кэш сборок для старых параметров неактуален
+  /** Каталог меняется — кэш сборок неактуален. Показанную часть не трогаем: её освободит swapTo. */
+  const clearBuildCache = useCallback(() => {
+    for (const p of buildCache.current.values()) {
+      if (p !== partRef.current) for (const m of p.meshes) m.geometry.dispose();
+    }
     buildCache.current.clear();
+  }, []);
+
+  const onApplyJson = useCallback((text: string): string | null => {
+    clearBuildCache();
     try {
       // 1) Лимиты входа — защита от зависаний (размер, глубина, счётчики).
       const sizeErr = checkJsonSize(text);
@@ -187,31 +200,43 @@ export default function App() {
     } catch (e) {
       return (e as Error).message;
     }
-  }, [catalog]);
+  }, [catalog, clearBuildCache]);
 
   const onReset = useCallback(() => {
+    clearBuildCache();
     const orig = INITIAL.find((p) => p.id === def.id);
     setCatalog((c) => (orig ? c.map((p) => (p.id === def.id ? orig : p)) : c.filter((p) => p.id !== def.id)));
     if (!orig) setSel(INITIAL[0].id);
-  }, [def.id]);
+  }, [def.id, clearBuildCache]);
 
-  const onExport = useCallback(async (kind: 'stl' | 'obj' | 'glb' | 'png' | 'json' | 'csv' | 'step') => {
+  const onExport = useCallback(async (kind: ExportKind) => {
     if (!part) return;
     setExporting(kind);
     try {
       const base = fileBase(part);
-      if (kind === 'stl') saveBlob(exportSTL(part), `${base}.stl`);
-      else if (kind === 'obj') {
-        const { obj, mtl } = exportOBJ(part, `${base}.mtl`);
-        saveBlob(obj, `${base}.obj`);
-        setTimeout(() => saveBlob(mtl, `${base}.mtl`), 500);
-      } else if (kind === 'glb') saveBlob(await exportGLB(part), `${base}.glb`);
-      else if (kind === 'csv') saveBlob(exportBomCSV(part), `${base}_bom.csv`);
-      else if (kind === 'step') saveBlob(new Blob([exportSTEP(part)], { type: 'model/step' }), `${base}.stp`);
-      else if (kind === 'png') {
-        const b = await engine.current?.snapshot();
-        if (b) saveBlob(b, `${base}.png`);
-      } else saveBlob(new Blob([JSON.stringify(def, null, 2)], { type: 'application/json' }), `${def.id}.json`);
+      switch (kind) {
+        case 'stl': saveBlob(exportSTL(part), `${base}.stl`); break;
+        case 'stla': saveBlob(exportSTLAscii(part), `${base}_ascii.stl`); break;
+        case '3mf': saveBlob(await export3MF(part), `${base}.3mf`); break;
+        case 'step': saveBlob(new Blob([exportSTEP(part)], { type: 'model/step' }), `${base}.stp`); break;
+        case 'glb': saveBlob(await exportGLB(part), `${base}.glb`); break;
+        case 'obj': {
+          const { obj, mtl } = exportOBJ(part, `${base}.mtl`);
+          saveBlob(obj, `${base}.obj`);
+          setTimeout(() => saveBlob(mtl, `${base}.mtl`), 500);
+          break;
+        }
+        case 'png': {
+          const b = await engine.current?.snapshot();
+          if (b) saveBlob(b, `${base}.png`);
+          break;
+        }
+        case 'report': saveBlob(exportReportJSON(part), `${base}_report.json`); break;
+        case 'csv': saveBlob(exportBomCSV(part), `${base}_bom.csv`); break;
+        case 'json': saveBlob(new Blob([JSON.stringify(def, null, 2)], { type: 'application/json' }), `${def.id}.json`); break;
+      }
+    } catch (e) {
+      setError(`Экспорт ${kind.toUpperCase()}: ${(e as Error).message}`);
     } finally {
       setTimeout(() => setExporting(null), 300);
     }
@@ -223,13 +248,16 @@ export default function App() {
         <Sidebar catalog={catalog} sel={def.id} onSel={(id) => { setSel(id); setPanels({ left: false, right: false }); }} query={query} onQuery={setQuery} />
       </div>
       <main className="relative min-h-0 min-w-0">
-        <Viewport part={part} busy={busy} error={error} ms={ms} onEngine={(e) => (engine.current = e)} />
+        <ErrorBoundary scope="3D-вид" compact>
+          <Viewport part={part} busy={busy} error={error} ms={ms} onEngine={(e) => (engine.current = e)} />
+        </ErrorBoundary>
         <div className="absolute right-3 top-3 z-20 hidden gap-1.5 max-lg:flex">
           <button className="h-7 border border-neutral-900 bg-white px-2 font-mono text-[10px] uppercase" onClick={() => setPanels((p) => ({ left: !p.left, right: false }))}>Каталог</button>
           <button className="h-7 border border-neutral-900 bg-white px-2 font-mono text-[10px] uppercase" onClick={() => setPanels((p) => ({ right: !p.right, left: false }))}>Деталь</button>
         </div>
       </main>
       <div className={`max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-30 max-lg:w-[320px] max-lg:shadow-xl ${panels.right ? '' : 'max-lg:hidden'} min-h-0`}>
+        <ErrorBoundary scope="Инспектор" compact>
         <Inspector
           def={def} states={states} part={part} mats={matSel ?? {}}
           onParam={onParam} onMat={onMat} onApplyJson={onApplyJson} onReset={onReset}
@@ -241,6 +269,7 @@ export default function App() {
           hasCustomParams={Object.keys(input ?? {}).length > 0 || Object.keys(matSel ?? {}).length > 0}
           onResetParams={onResetParams}
         />
+        </ErrorBoundary>
       </div>
     </div>
   );
