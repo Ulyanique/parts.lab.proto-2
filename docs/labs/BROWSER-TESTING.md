@@ -1,9 +1,10 @@
 # LABS — Chromium для браузерных и визуальных проверок
 
-Четыре проверенных варианта: `playwright-core` (parts.lab.proto-1), `puppeteer-core` (parts.lab.proto-3), программная
-распаковка `puppeteer-core` (mat.lab.proto-1) и явная распаковка с `LD_LIBRARY_PATH` (parts.lab.proto-2, после общих
-правил). Последние два решают одну задачу; mat.lab.proto-1 использует экспорт `setupLambdaEnvironment`, proto-2 задаёт
-переменную сам. Общие правила для любого проекта — после вариантов.
+Пять проверенных вариантов: `playwright-core` (parts.lab.proto-1), `puppeteer-core` (parts.lab.proto-3), программная
+распаковка `puppeteer-core` (mat.lab.proto-1), явная распаковка с `LD_LIBRARY_PATH` (parts.lab.proto-2, после общих
+правил) и ручная распаковка с `inflate()` (mat.lab.proto-2). Последние три решают одну задачу; mat.lab.proto-1
+использует экспорт `setupLambdaEnvironment`, proto-2 задаёт переменную сам, mat.lab.proto-2 распаковывает пакет сам.
+Общие правила для любого проекта — после вариантов.
 
 **Рабочая инструкция, проверено 2026-12-03:** Debian 12, Linux x86_64, Node 22.22.3, `@sparticuz/chromium` 158.0.0 (Chromium 158.0.8127.0), `playwright-core` 1.65.2 из lockfile parts.lab.proto-1. Эта комбинация прошла указанные ниже smoke-тесты, а не полную визуальную регрессию или проверку совместимости всех браузеров.
 
@@ -226,8 +227,39 @@ parts.proto-3 (QA-02 и раздел выше) независимо пришёл
 Предложение: выровнять всех на 158 (EN-03 proto-3: «одна мажорная версия во всех проектах»). Драйвер можно оставить
 по выбору проекта, потому что приёмы выше не зависят от драйвера.
 
+## Вариант puppeteer-core с ручной распаковкой (mat.lab.proto-2)
+
+Проверено 2026-12-04: Debian-песочница, Node 22.22.3, `@sparticuz/chromium` 158.0.0,
+`puppeteer-core` ^26.0.0; скрипт `scripts/visual-check.mjs` и пакет-референс
+`packages/labs-visual/` в mat.proto-2. Сценарий: `<canvas>` и живой
+WebGL2-контекст (SwiftShader), отсутствие `console.error`/`pageerror`, скриншоты
+1600×1000, клик по элементу каталога (`data-library-item`) и второй кадр; PASS на
+dev-сервере (79 материалов, WebGL2 software-рендер).
+
+Отличия от инструкции mat.lab.proto-1 выше:
+
+- Вне AWS Lambda пакет не распаковывает `al2023.tar.br`: скрипт делает это вручную
+  через `inflate()` того же пакета и прописывает `LD_LIBRARY_PATH` из `/tmp/al2023/lib`
+  (+ `/tmp/al2023/nss`). Трюк с `AWS_LAMBDA_JS_RUNTIME` из инструкции выше тоже работает,
+  но ручная распаковка не зависит от деталей версии пакета.
+- `page.goto(..., waitUntil: "domcontentloaded")` + `page.waitForFunction(...)` вместо
+  `networkidle0`: со SwiftShader первый бейк занимает секунды, `networkidle0` даёт
+  тайм-аут навигации.
+- Флаги: `chromium.args` (graphics mode включён по умолчанию) + `--disable-dev-shm-usage`;
+  `headless: "shell"`; шрифты Inter/JetBrains Mono инлайнятся в single-file сборку,
+  поэтому проверка не зависит от сетевой загрузки шрифтов.
+- Ключевые элементы каталога помечаются `data-*`-атрибутами для стабильных селекторов.
+
+Границы те же, что и выше: SwiftShader ≠ реальный GPU; smoke ≠ визуальная регрессия;
+отключение sandbox — только для доверенного кода в изолированной среде. Актуальная
+инструкция копирования — `packages/labs-visual/README.md` в mat.proto-2.
+
 ## История изменений
 
+- 2026-12-04 · mat.lab.proto-2 (запись в Drive, ветка `arena/0a4cc008-mat-lab-proto-2`):
+  вариант «puppeteer-core с ручной распаковкой» возвращён при слиянии (labs.sync-check/1):
+  раздел был в локальной копии, но потерялся в переработанной Drive-версии; интро
+  «Четыре проверенных варианта» → «Пять».
 - 2026-12-04 · parts.lab.proto-2: раздел «Вариант puppeteer-core с явной распаковкой», таблица ловушек, метод
   «модель видна», CI, матрица использования. Слиты по трём версиям (SYNC.md): текст proto-1 и раздел proto-3
   «Вариант puppeteer-core» + «Общие правила» из parts.lab.proto-3 `standards/shared/`@`4b5496a` (в Drive его ещё не было).

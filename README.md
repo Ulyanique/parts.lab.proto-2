@@ -47,7 +47,8 @@ npm run visual       # Headless Chromium: WebGL2-кадр, axe-core, токен�
 UPDATE_BASELINE=1 npm run visual  # Перезаписать эталоны интерфейса после намеренной правки UI
 npm run labs:check   # Копия docs/labs и docs/exchange совпадает с receipt docs/labs/sync-manifest.json
 npm run labs:plan -- --remote out/labs/drive-snapshot.json  # Трёхсторонняя сверка с листингом Drive (только чтение; код 2 — нужен review)
-npx tsx scripts/independent/dump-meshes.mts && python scripts/independent/check.py  # Независимая проверка сборок (trimesh + python-fcl, см. docs/exchange)
+npx tsx scripts/independent/dump-meshes.mts && python scripts/independent/check.py  # Независимая проверка сборок (trimesh + python-fcl, см. docs/exchange): весь каталог, ≈340 сборок «строки × исполнения»
+npx tsx scripts/independent/dump-meshes.mts .scratch/indep bearings                # …только подшипники; вместо `bearings` можно перечислить `id?size=…`
 ```
 
 ## Документация

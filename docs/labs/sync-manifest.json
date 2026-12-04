@@ -23,6 +23,13 @@
       "sha256": "36e9490c13a9ccb4e9e680e18a1d76c573c23cc977d4a55ddfda11583d0599b6"
     },
     {
+      "path": "docs/exchange/parts-proto-1-cage-integration-trial.md",
+      "driveId": "1FbQfmk8_TeXkNQZGCjZI3LV4Gk1tCZmd",
+      "driveMd5": "2ff23d9a126d4c7467724869b388b604",
+      "sha256": "129161f6681884a777e51befa25b73e5315a706dca9b92635a532ce26d4f59d4",
+      "action": "imported-reviewed"
+    },
+    {
       "path": "docs/exchange/parts-proto-1-cage-worker-2026-12-03.md",
       "driveId": "18UclGgLVNnkjRKF8ZSTvEuChMyaXrPxE",
       "driveMd5": "2398a5d66dfb579cc669ab0a27b9140a",
@@ -33,6 +40,13 @@
       "driveId": "1T0N_ptWWpCPt-CijRNPJQTibk_g-oCTf",
       "driveMd5": "6c7aace940b622131e1d6db11cd9277d",
       "sha256": "3e1c8d33ab11db7188da495c8e85bc2803ce84d2d39317c5fb8693916173942a"
+    },
+    {
+      "path": "docs/exchange/parts-proto-2-catalog-integrity-2026-12-04.md",
+      "driveId": "1WkWcwL20pI3gTvaA8lA0ou3Uqjpzjwj4",
+      "driveMd5": "46af5e03e58c8a0ddd482681f484189e",
+      "sha256": "e6585db31d5e18508ac130903d1de1dae1468ae509facf5352b77a225db5b2eb",
+      "action": "uploaded-verified"
     },
     {
       "path": "docs/exchange/parts-proto-2-conformance-2026-12-04.md",
@@ -54,10 +68,29 @@
       "sha256": "173857a4795bc9d304b28f065e6425c9e4572a2892c5188e426fb60b6f74341a"
     },
     {
+      "path": "docs/exchange/parts-proto-3-assembly-integrity-2026-12-04.md",
+      "driveId": "1Rt3k8myjbMY0tusasTBagY67C9kfEPGu",
+      "driveMd5": "e1b99b8b04207862989f2e466b335baa",
+      "sha256": "2f54b15df002b9cbdee601cc87fe6d6408177814a7f3be3fe3e1f3a4667b305f",
+      "action": "imported-reviewed"
+    },
+    {
+      "path": "docs/labs/BOLT-PAIR.md",
+      "driveId": "1kBQWJlO2SC0oU6AfpyvIkhczpKYUlvoN",
+      "driveMd5": "45ed4a77ec3b6698ae9689f1a0130c95",
+      "sha256": "6465f81bbae3ac24c48af29256eaefb0fc1753027bdb3d4af3a7ea5a0eae9c79",
+      "action": "imported-reviewed"
+    },
+    {
       "path": "docs/labs/BROWSER-TESTING.md",
       "driveId": "1ybTQIYPwByHtu7f5oJ5W5Pck-20ZLblO",
-      "driveMd5": "8e28eb3f8e408b3898dcd3c237f515d6",
-      "sha256": "775e7908dd418f13309d12c5f52d1eb7da14467af025a3fe93d22669a9891f6f"
+      "driveMd5": "ad623baf2219c81206f6ec2530fd46fe",
+      "sha256": "502d461cd513ea0ffe925a95da5e4c204f03c6b0c3503923c0f604de574acdc1",
+      "previousBase": {
+        "driveMd5": "8e28eb3f8e408b3898dcd3c237f515d6",
+        "sha256": "775e7908dd418f13309d12c5f52d1eb7da14467af025a3fe93d22669a9891f6f"
+      },
+      "action": "downloaded-reviewed"
     },
     {
       "path": "docs/labs/DECISIONS.md",
@@ -73,11 +106,11 @@
     {
       "path": "docs/labs/EXCHANGE.md",
       "driveId": "1C_Kk9Is1qDAKBBjAmC9SQUpd4-_9XnAu",
-      "driveMd5": "50051278338c12ba22ff24543bafd061",
-      "sha256": "fba13883b36f8b8936a89527c2a0f4ed060cf8e7ee349f9de3426ed3d193c632",
+      "driveMd5": "ece872266b90d69ee85b30fcf303f1ec",
+      "sha256": "4a889bf6ef71a53aa3a0e89939c347a1e90327e2777796f46489747676e27df7",
       "previousBase": {
-        "driveMd5": "422a7159fc87dc410499792072997287",
-        "sha256": "079cd99966fe8152d11c44288891a2a2bed2b0e76fdc7c74a7301b20de61e4a4"
+        "driveMd5": "d9bae71181116dc3a21e7f1176088b6f",
+        "sha256": "a54fac5e515456276972fbf5aef99731632efbe187759ca8a7dd324d26fbde63"
       },
       "action": "uploaded-verified"
     },
@@ -90,8 +123,13 @@
     {
       "path": "docs/labs/IDEAS.md",
       "driveId": "1dBCtVZ3ctWJsoPLxNPzl96s7lmvSV1Pk",
-      "driveMd5": "34e9c8f6deffa69ba9f613f432012b66",
-      "sha256": "1080786d1b98bfe4da8ae7e263e5c1d6171b1e7b64a332061fc23bbb56487fcc"
+      "driveMd5": "bace9c7da5629412080cbf724fea37bf",
+      "sha256": "3e691cff663704eb8b2322cec8191697ead3b7184378ae738d3a154d9a90461b",
+      "previousBase": {
+        "driveMd5": "cf4d9783b6bea06d17713208e843c1f4",
+        "sha256": "85902d4c1ced6cb86f6e4e1975e7d193217427b92b5e83c85ec686ac74b05b05"
+      },
+      "action": "uploaded-verified"
     },
     {
       "path": "docs/labs/INTEROPERABILITY.md",
@@ -108,17 +146,22 @@
     {
       "path": "docs/labs/PARTICIPANTS.md",
       "driveId": "1SwnjS12KcHUK1FViwCoDjvAubSqCw80e",
-      "driveMd5": "b5b3a81f0a168d530b99ef07f2b1741b",
-      "sha256": "5cdf27f79311a9b4ad151aa8588a43eed91198a60bfd74091e3ad065495a16c0"
+      "driveMd5": "5b9c7be944359ed257f93cfb95e9a038",
+      "sha256": "8a59a4dcd5a05e9b155f635fcde0449dea387fcd9ac1f2e23682ed688adec68d",
+      "previousBase": {
+        "driveMd5": "b5b3a81f0a168d530b99ef07f2b1741b",
+        "sha256": "5cdf27f79311a9b4ad151aa8588a43eed91198a60bfd74091e3ad065495a16c0"
+      },
+      "action": "downloaded-reviewed"
     },
     {
       "path": "docs/labs/PRACTICES.md",
       "driveId": "14qAYEMp-n_a9Kt0VQQfFxlfBMyXPyQWx",
-      "driveMd5": "912513d7db4f8b0cf28ca62ac4e3e526",
-      "sha256": "188f3cdceb714df852979a4976841bca32226c106628421be6da548679b1781a",
+      "driveMd5": "4f182614457bee5b6db8d289e8deab91",
+      "sha256": "ec5c47e82895ec9f3bf1f7e068c7048a1b6c4f954e452b30df49c027432430f2",
       "previousBase": {
-        "driveMd5": "c6d796e60b6309b3fa5e7131caee2402",
-        "sha256": "dbf1362fc888841d124a8ed41b14cf17bfee1d287a71497dfa5716d09d068c7b"
+        "driveMd5": "912513d7db4f8b0cf28ca62ac4e3e526",
+        "sha256": "188f3cdceb714df852979a4976841bca32226c106628421be6da548679b1781a"
       },
       "action": "uploaded-verified"
     },
@@ -177,7 +220,7 @@
       "sha256": "776f81469d5cca64d34183bb454742944c68298d4937640a91f488c7a0024235"
     }
   ],
-  "verification": "2026-12-04: full Drive listing (26 children, incomplete_search=false) → plan: 23 unchanged, 2 download-review (DECISIONS, PRACTICES: proto-3 additions), standards/ untracked-remote (subfolders are not walked). Diff reviewed, bytes accepted, re-plan 25 unchanged. Then EXCHANGE and PRACTICES updated in place and the new exchange note uploaded; Drive MD5 re-read equals local bytes.",
+  "verification": "2026-12-04 20:45Z: full Drive listing → labs:plan exit 2 (standards/ untracked-remote); 7 changed/new files downloaded and reviewed (EXCHANGE, IDEAS, PARTICIPANTS, BROWSER-TESTING adopted byte-exact; BOLT-PAIR, proto-3 assembly-integrity note, proto-1 cage-integration-trial imported). 21:13–21:26Z: new note parts-proto-2-catalog-integrity uploaded; EXCHANGE, IDEAS (text/plain → text/markdown) and PRACTICES updated in place after re-listing (no foreign writes since 20:45); Drive MD5 returned by each write equals local bytes; re-list at 21:19Z showed only these writes.",
   "syncDebt": [
     "standards/ subfolder is outside this flat receipt (labs.sync-plan/1 reports it as untracked-remote, exit 2).",
     "Other repositories are not updated by this exchange."

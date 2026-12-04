@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import itertools
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -121,6 +122,12 @@ def controls() -> list[str]:
     return fail
 
 
+def declared(name: str) -> int:
+    """Тело «Защитные шайбы (2 шт.)» — намеренно две оболочки; то же соглашение, что в tests/catalog.test.ts."""
+    m = re.search(r"\((\d+) шт\.\)", name)
+    return int(m.group(1)) if m else 1
+
+
 def main() -> int:
     root = Path(sys.argv[1] if len(sys.argv) > 1 else ".scratch/independent")
     print(f"trimesh {trimesh.__version__} · python-fcl · numpy {np.__version__}")
@@ -140,7 +147,7 @@ def main() -> int:
             pairs.append({"a": names[i], "b": names[j], **p})
         bad_bodies = [
             f"{n}: {b}" for n, b in zip(names, bodies)
-            if not (b["watertight"] and b["winding"] and b["is_volume"] and b["volume"] > 0 and b["shells"] == 1)
+            if not (b["watertight"] and b["winding"] and b["is_volume"] and b["volume"] > 0 and b["shells"] == declared(n))
         ]
         deep = [p for p in pairs if p["depth"] > p["tol"] or p["nested"]]
         touch = [p for p in pairs if (p["surface_hit"] or p["distance"] < 1e-6) and p["depth"] <= p["tol"]]
@@ -148,7 +155,7 @@ def main() -> int:
         gaps = [p["distance"] for p in pairs if not p["surface_hit"] and p["distance"] >= 1e-6]
         vol = sum(b["volume"] for b in bodies)
         print(
-            f"{item['spec']:26} тел {len(meshes):2} · замкнуты {len(meshes) - len(bad_bodies):2}/{len(meshes)}"
+            f"{item['spec']:44} тел {len(meshes):2} · замкнуты {len(meshes) - len(bad_bodies):2}/{len(meshes)}"
             f" · объём Σ {vol:10.2f} (ядро {data['volume']:10.2f}) · касаний {len(touch):2}"
             f" (глубина ≤ {worst:.0%} допуска) · врезаний {len(deep)}"
             f" · мин. зазор {min(gaps) if gaps else float('nan'):.4f} мм"

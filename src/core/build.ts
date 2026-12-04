@@ -25,7 +25,7 @@ export function fmt(v: Val): string {
   return String(v);
 }
 
-function optList(def: PartDef, p: ParamDef): { v: string | number; label: string }[] {
+export function optList(def: PartDef, p: ParamDef): { v: string | number; label: string }[] {
   if (p.type === 'variant') return (def.variants ?? []).map((v) => ({ v: v.id, label: v.label ?? v.id }));
   if (p.fromTable) return Object.keys(def.table ?? {}).map((k) => ({ v: k, label: k }));
   return (p.options ?? []).map((o) => (typeof o === 'object' ? { v: o.v, label: o.label ?? String(o.v) } : { v: o, label: String(o) }));

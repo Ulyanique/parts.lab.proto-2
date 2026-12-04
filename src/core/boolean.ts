@@ -108,6 +108,14 @@ export function booleanOp(op: BooleanOp, a: THREE.BufferGeometry, bs: THREE.Buff
     });
     const st = cur.status();
     if (st !== 'NoError') throw new Error(`CSG ${op}: ${st}`);
+    // пустой результат (пересечение непересекающихся тел) — пустая геометрия; без этой ветки
+    // габарит пустого тела бесконечен и ниже выдавалась ложная ошибка «модель слишком велика»
+    if (cur.isEmpty()) {
+      const empty = new THREE.BufferGeometry();
+      empty.setAttribute('position', new THREE.Float32BufferAttribute([], 3));
+      empty.setIndex([]);
+      return empty;
+    }
     // ядро считает в double, а MeshGL хранит Float32: вершины ближе 8 ULP Float32 (proto-4:
     // scale·2⁻²⁰, не грубее 1 мкм) — одна вершина. Сначала упрощение в ядре, затем снап на выходе.
     const bb = cur.boundingBox();
@@ -168,6 +176,24 @@ export function booleanOp(op: BooleanOp, a: THREE.BufferGeometry, bs: THREE.Buff
     return g;
   } finally {
     for (const s of owned) s.delete();
+  }
+}
+
+/**
+ * Объём общей части двух замкнутых тел, мм³ — для проверки врезаний в сборках (core/interference).
+ * Считается в ядре (double) без выгрузки сетки: по касающимся граням пересечение — «щепки» хорды,
+ * и их Float32-сетка не обязана быть замкнутой, а объём от этого не зависит.
+ */
+export function intersectionVolume(a: THREE.BufferGeometry, b: THREE.BufferGeometry): number {
+  const w = wasm;
+  if (!w) throw new Error('Булево ядро не загружено: вызовите initBooleanKernel()');
+  const owned: Manifold[] = [];
+  try {
+    const x = w.Manifold.intersection(toManifold(w, a, owned, 'тело A'), toManifold(w, b, owned, 'тело B'));
+    owned.push(x);
+    return x.isEmpty() ? 0 : Math.abs(x.volume());
+  } finally {
+    for (const m of owned) m.delete();
   }
 }
 
